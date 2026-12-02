@@ -1,0 +1,10 @@
+# Intern / nicht zur Veröffentlichung
+intern/
+ausschreibung/
+Arkanum-Minigames/
+*.pdf
+
+node_modules/
+.DS_Store
+*.tgz
+test-results/

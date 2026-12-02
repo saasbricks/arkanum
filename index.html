@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="de">
+<!-- ARKANUM · © 2026 floke.studio und saasbricks · Lizenz: EUPL-1.2 (siehe LICENSE) -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arkanum – Minigames zum Meißner Porzellan</title>
+<meta name="description" content="ARKANUM: zwei Browser-Minigames zur Geschichte des Meißner Porzellans für Kinder von 10 bis 13 Jahren. Ein Demonstrator von floke.studio und SaaS Bricks – barrierearm, ohne Tracking, Open Source.">
+<meta name="theme-color" content="#e8e6e1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Gestaltung nach den Spielen von floke.studio: warmes Hellgrau, Schwarz, Gelb als Akzent; Pink, Orange, Grün, Cyan sparsam; Archivo Condensed + Inter */
+:root{color-scheme:light;--bg:#e8e6e1;--bg2:#f1efeb;--card:#fbfaf7;--line:#d8d4cc;--ink:#121212;--mut:#5f5b54;--yel:#f2e95a;--pink:#ee8fe6;--org:#f26a3d;--grn:#74e07e;--cyan:#5cc3ef;--cob:#1b3a8f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;background:radial-gradient(120% 900px at 50% 0%,#f3f1ed 0%,#e8e6e1 70%) no-repeat,var(--bg)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;background-image:linear-gradient(rgba(18,18,18,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(18,18,18,.035) 1px,transparent 1px);background-size:44px 44px;z-index:-1}
+a{color:inherit;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.disp,h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;margin:0}
+.wrap{width:min(1120px,100% - 32px);margin:0 auto}
+.skip{position:absolute;left:16px;top:-60px;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;z-index:10;text-decoration:none;font-weight:600}
+.skip:focus{top:12px}
+.kick{display:inline-flex;align-items:center;gap:8px;font:600 13px Inter,sans-serif;color:var(--mut);margin-bottom:12px}
+.kick:before{content:"";width:11px;height:11px;border-radius:50%;border:2.5px solid var(--ink);flex:none}
+.btn{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--yel);border:0;border-radius:12px;padding:0 20px;min-height:50px;display:inline-flex;align-items:center;gap:10px;text-decoration:none;box-shadow:0 1px 0 rgba(0,0,0,.06);transition:box-shadow .15s,transform .1s}
+.btn:hover{box-shadow:0 8px 20px rgba(30,25,15,.14)}
+.btn:active{transform:scale(.98)}
+.btn.ink{background:var(--ink);color:#fff}
+.btn.alt{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.btn svg{width:20px;height:20px;flex:none}
+.card{background:var(--card);border-radius:20px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 24px 60px rgba(30,25,15,.10)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+
+/* Kopf */
+header{padding:16px 0}
+header .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;font-size:24px;text-transform:uppercase}
+.logo img{width:36px;height:36px}
+nav{margin-left:auto}
+nav ul{display:flex;gap:6px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+nav a{display:block;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover{background:var(--card)}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:40px 0 56px}
+.hero h1{font-size:clamp(64px,11vw,148px);line-height:.84;margin:0 0 18px}
+.hero h1 span{display:inline-block;background:var(--yel);padding:4px 14px 0;border-radius:12px}
+.hero .lead{font-size:clamp(19px,2.2vw,23px);line-height:1.45;font-weight:500;margin:0 0 14px;max-width:34ch}
+.hero p{margin:0 0 22px;max-width:56ch;color:#2c2a26}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.art{position:relative;aspect-ratio:1;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.art div{border-radius:22px;display:grid;place-items:center}
+.art svg{width:62%;height:auto}
+
+/* Abschnitte */
+section{padding:56px 0}
+section>.wrap>h2{font-size:clamp(40px,6vw,64px);line-height:.9;margin:0 0 14px}
+.intro{max-width:64ch;margin:0 0 28px;color:#2c2a26}
+
+/* Spiele */
+.games{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.game{overflow:hidden;display:flex;flex-direction:column}
+.game img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:var(--bg2)}
+.game .body{padding:22px 24px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.game h3{font-size:36px;line-height:.92}
+.game p{margin:0;color:#2c2a26}
+.game .meta{display:flex;gap:6px;flex-wrap:wrap}
+.game .btn{align-self:flex-start;margin-top:auto}
+
+/* Kontext */
+.ctx{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:start}
+.ctx .card{padding:26px}
+.ctx p{margin:0 0 14px}
+.note{background:var(--yel);border-radius:14px;padding:16px 18px;font-size:15.5px;line-height:1.5}
+.note b{display:block;margin-bottom:4px}
+.facts{list-style:none;margin:0;padding:0}
+.facts li{border-top:1px solid var(--line);padding:10px 0;font-size:15px;line-height:1.45}
+.facts li:last-child{border-bottom:1px solid var(--line)}
+.facts b{display:block;font-size:12.5px;font-weight:600;color:var(--mut)}
+
+/* Was gezeigt wird */
+.show{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.show article{background:var(--card);border-radius:18px;padding:20px 20px 18px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.show .n{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;font-size:34px;line-height:1;margin-bottom:6px}
+.show h3{font-size:24px;line-height:.95;margin:0 0 8px}
+.show p{margin:0 0 8px;font-size:15px;line-height:1.5;color:#2c2a26}
+.show ul{margin:0;padding-left:18px;font-size:15px;line-height:1.5;color:#2c2a26}
+.show .open{font-size:13.5px;color:var(--mut);margin-top:8px}
+.c1{color:#c84b1c}.c2{color:#a8389f}.c3{color:#2e8a3b}.c4{color:#1b6f99}.c5{color:var(--cob)}.c6{color:var(--ink)}
+.scores{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 6px}
+.score{display:flex;flex-direction:column;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:var(--bg2);box-shadow:inset 0 0 0 4px var(--grn)}
+.score b{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;font-size:30px;line-height:1}
+.score span{font-size:11px;font-weight:600;color:var(--mut);text-align:center;line-height:1.15}
+
+/* Team */
+.team{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.team .card{padding:24px;display:grid;grid-template-columns:72px 1fr;gap:18px;align-items:start}
+.av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;font-size:28px}
+.team h3{font-size:30px;line-height:.95;margin:2px 0 6px}
+.team p{margin:0 0 10px;font-size:15.5px;color:#2c2a26}
+.team .role{font-size:14px;font-weight:600;background:var(--bg2);border-radius:10px;padding:8px 12px;margin:0 0 12px}
+
+/* Fuß */
+footer{padding:40px 0 48px;font-size:14.5px;color:#3d3a35}
+footer .wrap{display:grid;gap:14px}
+footer ul{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0}
+footer .fine{font-size:13px;color:var(--mut);max-width:90ch;margin:0}
+
+@media (max-width:860px){
+ .hero{grid-template-columns:1fr;padding-top:16px}.art{max-width:320px;width:100%}
+ .games,.ctx,.team{grid-template-columns:1fr}
+ .show{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){
+ body{font-size:16px}
+ nav{margin-left:0;width:100%}nav a{padding:6px 10px;font-size:14px}
+ .show{grid-template-columns:1fr}
+ .team .card{grid-template-columns:1fr}
+ .game h3{font-size:30px}
+ section{padding:40px 0}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<header>
+  <div class="wrap">
+    <a class="logo" href="./" aria-label="Arkanum, Startseite"><img src="assets/favicon.svg" alt="" width="36" height="36">Arkanum</a>
+    <nav aria-label="Seitenbereiche">
+      <ul>
+        <li><a href="#spiele">Spiele</a></li>
+        <li><a href="#worum">Worum es geht</a></li>
+        <li><a href="#zeigt">Was es zeigt</a></li>
+        <li><a href="#team">Wer dahinter steht</a></li>
+        <li><a href="https://github.com/saasbricks/arkanum">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="inhalt">
+  <div class="wrap hero">
+    <div>
+      <span class="kick">Demonstrator · Minigames für 10- bis 13-Jährige</span>
+      <h1><span>Arkanum</span></h1>
+      <p class="lead">Zwei Spiele zur Geschichte des Meißner Porzellans, direkt im Browser.</p>
+      <p>Setze zerbrochene Vasen wieder zusammen, sieh ihre Malerei als Film und lerne, woran man echtes Porzellan erkennt. Danach jagst du Fälscher mit der Lupe. Läuft auf Tablet, Handy und Computer, ohne Installation und ohne Anmeldung.</p>
+      <div class="cta">
+        <a class="btn" href="scherbenpuzzle/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Spiel 1: Scherben-Puzzle</a>
+        <a class="btn ink" href="faelscherjagd/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Spiel 2: Fälscher-Jagd</a>
+      </div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div style="background:var(--yel)"><svg viewBox="0 0 54 64"><path d="M20 4h14v5c0 3 9 7 9 21 0 14-7 30-16 30S11 44 11 30C11 16 20 12 20 9z" fill="#fbfaf7" stroke="#121212" stroke-width="2" stroke-linejoin="round"/><path d="M12 30h30" stroke="#1b3a8f" stroke-width="3"/><path d="M19 12h16" stroke="#1b3a8f" stroke-width="2"/><path d="M18 44h18" stroke="#1b3a8f" stroke-width="2"/></svg></div>
+      <div style="background:var(--pink)"><svg viewBox="0 0 54 64"><path d="M9 14l20-6 16 10-4 22-22 8-12-14z" fill="#fbfaf7" stroke="#121212" stroke-width="2" stroke-linejoin="round"/><path d="M14 26c8-3 18-4 28-2" stroke="#1b3a8f" stroke-width="3" fill="none"/><circle cx="27" cy="35" r="3" fill="#1b3a8f"/></svg></div>
+      <div style="background:var(--grn)"><svg viewBox="0 0 54 64"><circle cx="27" cy="32" r="21" fill="#fbfaf7" stroke="#121212" stroke-width="2"/><path d="M18 22l18 18M36 22L18 40" stroke="#3858b4" stroke-width="2.6" stroke-linecap="round"/><path d="M27 44l1.4 2.8 3 .4-2.2 2 .6 3-2.8-1.5-2.8 1.5.6-3-2.2-2 3-.4z" fill="#3858b4"/></svg></div>
+      <div style="background:var(--cyan)"><svg viewBox="0 0 54 64"><circle cx="23" cy="27" r="14" fill="#fbfaf7" stroke="#121212" stroke-width="3"/><path d="M33 38l12 14" stroke="#121212" stroke-width="5" stroke-linecap="round"/><path d="M17 27h12M23 21v12" stroke="#1b3a8f" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+    </div>
+  </div>
+
+  <section id="spiele" aria-labelledby="h-spiele">
+    <div class="wrap">
+      <h2 id="h-spiele">Die Spiele</h2>
+      <p class="intro">Beide Spiele bauen aufeinander auf: Die Sticker aus dem Puzzle tauchen im Detektiv-Handbuch der Fälscher-Jagd wieder auf. Der Fortschritt bleibt nur auf deinem Gerät.</p>
+      <div class="games">
+        <article class="card game">
+          <img src="assets/preview-scherbenpuzzle.webp" width="1200" height="750" alt="Spielszene Scherben-Puzzle: eine halb zusammengesetzte blau-weiße Vase auf einem Sockel, daneben liegen Scherben auf bunten Kacheln.">
+          <div class="body">
+            <span class="kick">Spiel 1 von 2</span>
+            <h3>Scherben-Puzzle</h3>
+            <p>Vier Vasen aus der Manufaktur liegen in Scherben. Wer sie repariert, sieht ihre Malerei als Daumenkino-Film, erfährt ein Stück Geschichte und findet auf dem Boden ein Geheimzeichen fürs Sticker-Album.</p>
+            <div class="meta"><span class="chip">4 Level</span><span class="chip">ab 10 Jahren</span><span class="chip">Ziehen, Antippen oder Tastatur</span></div>
+            <a class="btn" href="scherbenpuzzle/">Puzzle starten</a>
+          </div>
+        </article>
+        <article class="card game">
+          <img src="assets/preview-faelscherjagd.webp" width="1200" height="750" alt="Spielszene Fälscher-Jagd: eine umgedrehte Vase, deren Bodenmarke durch eine Lupe vergrößert wird; links die Ermittlungsakte.">
+          <div class="body">
+            <span class="kick">Spiel 2 von 2</span>
+            <h3>Fälscher-Jagd</h3>
+            <p>Die Kobaltkönigin ist gestohlen, und die Diebe schicken Fälschungen. Dreh jede Vase um, prüf die Marke mit der Lupe und vergleich sie mit dem Steckbrief. Jede entlarvte Fälschung verrät einen Buchstaben des Verstecks.</p>
+            <div class="meta"><span class="chip">5 Spuren + Finale</span><span class="chip">ab 10 Jahren</span><span class="chip">Lupe per Maus, Finger oder Pfeiltasten</span></div>
+            <a class="btn ink" href="faelscherjagd/">Ermittlung starten</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="worum" aria-labelledby="h-worum">
+    <div class="wrap">
+      <h2 id="h-worum">Worum es hier geht</h2>
+      <div class="ctx">
+        <div class="card">
+          <p>ARKANUM ist eine <b>Arbeitsprobe</b>. Die SaaS Bricks Consulting GmbH und floke.studio haben sie für ihr Angebot im öffentlichen Vergabeverfahren <b>„App-Entwicklung klasseSachsen (AT)“</b> der Staatlichen Schlösser, Burgen und Gärten Sachsen gGmbH gebaut. Gesucht wird dort eine mobile Entdeckungs-App mit Minigames für Schulklassen der Stufen 4 bis 8, rund um die 5. Sächsische Landesausstellung auf der Albrechtsburg Meißen.</p>
+          <p>Der Demonstrator zeigt im Kleinen, wie wir an solche Minigames herangehen: kindgerechte Geschichten, eine eigene Bildsprache, faire Belohnungen ohne Zufall und ohne Ranglisten. Dazu Technik, die ohne Tracking auskommt, offen lizenziert ist und auf Barrierefreiheit geprüft wird.</p>
+          <p><a href="https://www.evergabe.de/unterlagen/01a177d8-f987-4044-9320-05817abe0104">Zur Bekanntmachung auf evergabe.de</a></p>
+          <div class="note"><b>Hinweis</b>ARKANUM ist unabhängig entstanden. Die Auftraggeberin hat den Demonstrator weder beauftragt noch geprüft oder freigegeben. Die Porzellanmarken in den Spielen sind zu Bildungszwecken nachgezeichnet. Es besteht keine Verbindung zur Staatlichen Porzellan-Manufaktur Meissen.</div>
+        </div>
+        <ul class="facts card" style="padding:10px 22px">
+          <li><b>Zielgruppe</b>Kinder von 10 bis 13 Jahren, Schulklassen, Familien</li>
+          <li><b>Läuft auf</b>aktuellen Browsern auf Tablet, Handy und Computer</li>
+          <li><b>Anmeldung</b>keine, und keine personenbezogenen Daten</li>
+          <li><b>Hosting</b>Amazon Web Services, Rechenzentrum Frankfurt am Main (EU)</li>
+          <li><b>Lizenz</b>EUPL-1.2, Quellcode öffentlich auf GitHub</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="zeigt" aria-labelledby="h-zeigt">
+    <div class="wrap">
+      <h2 id="h-zeigt">Was der Demonstrator zeigt</h2>
+      <p class="intro">Ehrlich aufgeschlüsselt: was schon da ist und was in einer echten App noch dazukäme.</p>
+      <div class="show">
+        <article>
+          <div class="n c1">1</div><h3>Spielmechanik</h3>
+          <p>Zwei wiederverwendbare Mechaniken: Puzzeln im Raum und genaues Hinsehen mit der Lupe. Dazu Level, Sterne, Sticker und eine Geschichte, die über beide Spiele läuft.</p>
+          <p>Belohnungen sind vorhersehbar. Es gibt keinen Zufall und keine Ranglisten.</p>
+        </article>
+        <article>
+          <div class="n c2">2</div><h3>Bildsprache</h3>
+          <p>Gestaltung, Figuren und Texte von floke.studio: humorvoll, gut lesbar und für Zehn- wie für Dreizehnjährige ernst zu nehmen. Alle Grafiken entstehen im Code, es gibt keine Bilddateien.</p>
+        </article>
+        <article>
+          <div class="n c3">3</div><h3>Datenschutz</h3>
+          <ul>
+            <li>keine Cookies, kein Tracking, keine Analyse</li>
+            <li>keine Anfragen an Dritte, Schriften liegen auf unserem Server</li>
+            <li>Hosting in der EU, Zugriffs-Logs abgeschaltet</li>
+            <li>Spielstand nur lokal im Browser</li>
+          </ul>
+        </article>
+        <article id="a11y">
+          <div class="n c4">4</div><h3>Barrierefreiheit</h3>
+          <p>Jedes Ziehen hat eine Alternative per Antippen. Das Puzzle lässt sich komplett per Tastatur spielen, und Screenreader bekommen Ansagen und Beschreibungen der Marken. Töne, Bewegung und Untertitel-Tempo sind einstellbar, der Film lässt sich anhalten.</p>
+          <div class="scores" role="list" aria-label="Prüfergebnisse">
+            <div class="score" role="listitem"><b>100</b><span>Lighthouse<br>Barrierefreiheit</span></div>
+            <div class="score" role="listitem"><b>0</b><span>axe-Verstöße<br>in 24 Zuständen</span></div>
+          </div>
+          <p style="font-size:13.5px;color:var(--mut)">Automatisch geprüft am 02.12.2026 für Landing Page und beide Spiele, mobil und Desktop. Automatische Tests finden nicht alles. Ein Test mit Screenreadern und mit Kindern steht noch aus.</p>
+          <p class="open">Noch offen: Vorlesefunktion, eine Fassung in einfacher Sprache und eine einstellbare Schriftgröße. Die 3D-Szenen sind für Screenreader nur beschrieben. In der App bauen wir Minigames deshalb auf HTML/SVG-Basis und setzen 3D nur dort ein, wo es eine gleichwertige Alternative gibt. <a href="https://github.com/saasbricks/arkanum/blob/main/docs/ACCESSIBILITY.md">Prüfbericht ansehen</a></p>
+        </article>
+        <article>
+          <div class="n c5">5</div><h3>Open Source</h3>
+          <p>Der gesamte Code steht unter der EUPL-1.2. Drittkomponenten sind sauber lizenziert: three.js (MIT) sowie die Schriften Archivo, Inter, Rubik und Cormorant Garamond (SIL OFL 1.1). Es gibt keinen Build-Schritt.</p>
+          <p><a href="https://github.com/saasbricks/arkanum">Quellcode auf GitHub</a></p>
+        </article>
+        <article>
+          <div class="n c6">6</div><h3>Mobil</h3>
+          <p>Hoch- und Querformat, Touch, Maus und Tastatur. Die Bedienelemente sind mindestens 42 Pixel groß. Läuft direkt im Browser, ohne App-Store und ohne Anmeldung.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="team" aria-labelledby="h-team">
+    <div class="wrap">
+      <h2 id="h-team">Wer dahinter steht</h2>
+      <div class="team">
+        <article class="card">
+          <div class="av" style="background:var(--pink)" aria-hidden="true">fk</div>
+          <div>
+            <h3>floke.studio</h3>
+            <p>Florian Kempf, Berlin. Creative Director, Illustrator und Motion Designer mit rund zwölf Jahren Erfahrung. Er entwickelt Bildwelten, Figuren und Bewegtbild für Kulturinstitutionen, Bildungsprojekte und Marken.</p>
+            <p class="role">Bei ARKANUM: Spielidee, Gestaltung, Figuren, Texte, Prototyp</p>
+            <a href="https://floke.studio">floke.studio</a>
+          </div>
+        </article>
+        <article class="card">
+          <div class="av" style="background:var(--yel)" aria-hidden="true">sb</div>
+          <div>
+            <h3>SaaS Bricks</h3>
+            <p>Die SaaS Bricks Consulting GmbH entwickelt und betreibt Webanwendungen und Cloud-Plattformen, von der Architektur bis zum laufenden Betrieb. Das Team arbeitet aus Berlin und Hessen und betreibt mit Semplates ein eigenes SaaS-Produkt.</p>
+            <p class="role">Bei ARKANUM: Technik, Barrierefreiheit, Datenschutz, Hosting</p>
+            <a href="https://saasbricks.de">saasbricks.de</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <ul>
+      <li><a href="https://github.com/saasbricks/arkanum">Quellcode (GitHub)</a></li>
+      <li><a href="https://github.com/saasbricks/arkanum/blob/main/LICENSE">Lizenz EUPL-1.2</a></li>
+      <li><a href="https://github.com/saasbricks/arkanum#lizenz">Drittlizenzen</a></li>
+      <li><a href="https://github.com/saasbricks/arkanum/blob/main/docs/ACCESSIBILITY.md">Barrierefreiheit</a></li>
+      <li><a href="https://saasbricks.de/impressum">Impressum</a></li>
+      <li><a href="https://saasbricks.de/datenschutz">Datenschutz</a></li>
+    </ul>
+    <p class="fine">© 2026 floke.studio und SaaS Bricks Consulting GmbH. Diese Seite setzt keine Cookies und lädt nichts von Drittanbietern. Die Kobaltkönigin und der Diebstahl in Spiel 2 sind ausgedacht. Die Merkmale der Marken entsprechen der Porzellangeschichte.</p>
+  </div>
+</footer>
+</body>
+</html>

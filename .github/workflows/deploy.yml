@@ -1,0 +1,64 @@
+# Veröffentlicht ARKANUM nach AWS (S3 Frankfurt + CloudFront).
+# Anmeldung per OIDC – es liegen keine AWS-Schlüssel im Repository oder in GitHub Secrets.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+  BUCKET: arkanum.saasbricks.de
+  ROLE_ARN: arn:aws:iam::744807968535:role/GithubArkanumDeployRole
+  DISTRIBUTION_ID: E12I7BKE6APGVC
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://arkanum.saasbricks.de
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prüfen – keine Ressourcen von Drittanbietern
+        run: |
+          if grep -RInE '(src="https?://|<link[^>]+href="https?://|url\(https?://|from .https?://)' --include='*.html' --include='*.css' --include='*.js' . ; then
+            echo "::error::Externe Ressource gefunden – alles muss vom eigenen Host kommen."; exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Hochladen
+        run: |
+          set -euo pipefail
+          B="s3://$BUCKET"
+          # Schriften, Bibliothek, Bilder: lange cachen
+          aws s3 sync fonts   "$B/fonts"   --exclude "*" --include "*.woff2" --content-type font/woff2 --cache-control "public, max-age=604800"
+          aws s3 sync fonts   "$B/fonts"   --exclude "*.woff2" --cache-control "public, max-age=604800"
+          aws s3 sync vendor  "$B/vendor"  --cache-control "public, max-age=604800"
+          aws s3 sync assets  "$B/assets"  --exclude "*.webp" --cache-control "public, max-age=86400"
+          aws s3 sync assets  "$B/assets"  --exclude "*" --include "*.webp" --content-type image/webp --cache-control "public, max-age=86400"
+          # Gemeinsame Skripte: kurz cachen
+          aws s3 sync shared  "$B/shared"  --cache-control "public, max-age=3600"
+          # Seiten: immer neu prüfen
+          aws s3 sync . "$B" --exclude "*" --include "*.html" --exclude "tools/*" --exclude "docs/*" --cache-control "no-cache"
+          # Aufräumen: alles löschen, was es im Repository nicht mehr gibt
+          aws s3 sync . "$B" --delete --size-only \
+            --exclude ".git/*" --exclude ".github/*" --exclude ".gitignore" \
+            --exclude "docs/*" --exclude "tools/*" --exclude "*.md" --exclude "LICENSE"
+
+      - name: CloudFront-Cache leeren
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"

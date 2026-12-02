@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="de">
+<!-- ARKANUM · © 2026 floke.studio und saasbricks · Lizenz: EUPL-1.2 (siehe LICENSE)
+     Idee, Gestaltung und Spiel: Florian Kempf / floke.studio · Technik, Barrierefreiheit, Betrieb: saasbricks
+     Drittkomponenten: three.js (MIT); Archivo, Inter, Rubik, Cormorant Garamond (SIL OFL 1.1) -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arkanum: Fälscher-Jagd</title>
+<meta name="description" content="Fälscher-Jagd: Prüfe Porzellanmarken mit der Lupe und entlarve die Fälschungen der Diebe. Ein Minigame von floke.studio und saasbricks.">
+<meta name="theme-color" content="#e8e6e1">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* VOICE: klar, ruhig, selbstbewusst – ein Designstudio, das Jugendliche ernst nimmt
+   IDEA: helle Studio-Bühne aus warmem Grau, Porzellan als Objekt im Licht, Text wie in einem Brand-Guide
+   PICTURE: die Vase / der Teller auf einem Sockel mit gelber Auflage, weiche Schatten an der Rückwand
+   COLOUR and TYPE: warmes Hellgrau, Schwarz, Gelb als Akzent; Pink, Orange, Grün sparsam; Archivo Condensed + Inter
+   LAYOUT: schmale Info-Leiste oben, Bühne in der Mitte, Karten mit kleinen Labels, Aktionen unten */
+:root{color-scheme:light;--bg:#e8e6e1;--bg2:#f1efeb;--card:#fbfaf7;--line:#d8d4cc;--ink:#121212;--mut:#6f6b64;--yel:#f2e95a;--pink:#ee8fe6;--org:#f26a3d;--grn:#74e07e;--cyan:#5cc3ef;--cob:#1b3a8f;--sky:#1b3a8f;--deep:#121212;--coral:#f26a3d;--mint:#74e07e;--sun:#f2e95a;--lav:#ece9e3;--paper:#fbfaf7}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none;background:radial-gradient(120% 90% at 50% 40%,#f3f1ed 0%,#e8e6e1 55%,#dedbd4 100%)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;background-image:linear-gradient(rgba(18,18,18,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(18,18,18,.035) 1px,transparent 1px);background-size:44px 44px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c.drag{cursor:grabbing}
+.hide{display:none!important}
+.disp,.panel h1,.panel h2,.panel h3{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
+.btn{font:600 14.5px Inter,sans-serif;color:var(--ink);background:var(--yel);border:0;border-radius:12px;padding:0 18px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,background .15s,box-shadow .15s;text-decoration:none;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.btn:hover{filter:brightness(1.03);box-shadow:0 6px 18px rgba(30,25,15,.12)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.btn.alt{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.alt:hover{background:#fff}
+.btn.mint{background:var(--grn)}.btn.coral{background:var(--ink);color:#fff}.btn.blue{background:var(--cob);color:#fff}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.on{background:var(--ink);color:#fff;box-shadow:none}
+.btn[disabled]{opacity:.4;cursor:default;transform:none}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:rgba(232,230,225,.72);backdrop-filter:blur(10px);z-index:20;overflow:auto}
+.panel{width:min(560px,100%);background:var(--card);border-radius:20px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 24px 60px rgba(30,25,15,.14);padding:26px 26px 24px;position:relative;margin:auto}
+.panel h1{font-size:56px;line-height:.9;margin:0 0 12px}
+.panel h2{font-size:36px;line-height:.92;margin:0 0 10px}
+.panel h3{font-size:24px;line-height:.95;margin:0 0 4px}
+.panel p{margin:0 0 12px;font-size:15.5px;color:#2c2a26}
+.kick{display:inline-flex;align-items:center;gap:7px;font:600 12.5px Inter,sans-serif;color:var(--mut);margin-bottom:12px}
+.kick:before{content:"";width:11px;height:11px;border-radius:50%;border:2.5px solid var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.small{font-size:12.5px;color:var(--mut)}
+/* HUD */
+.hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px max(12px,2.4vw);z-index:5;pointer-events:none}
+.hud>*{pointer-events:auto}
+.chip{background:rgba(251,250,247,.9);backdrop-filter:blur(6px);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:7px 13px;display:flex;align-items:center;gap:10px;min-height:46px}
+.chip .a{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;text-transform:uppercase;font-size:21px;line-height:.95}
+.chip .b{font-size:11.5px;font-weight:500;color:var(--mut);line-height:1.2}
+.sp{flex:1}
+.prog{display:flex;align-items:center;gap:10px}
+.bar{width:clamp(80px,16vw,200px);height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:999px;transition:width .4s}
+.cnt{font:600 14px Inter,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hud .btn{min-height:46px;padding:0 13px}
+/* Begleitfigur */
+.guide{position:fixed;left:50%;top:80px;transform:translateX(-50%);display:flex;align-items:flex-start;gap:10px;z-index:6;width:min(500px,94vw);transition:opacity .4s,transform .4s;pointer-events:none}
+.guide.off{opacity:0;transform:translate(-50%,-8px)}
+.av{width:52px;height:52px;flex:none;border-radius:50%;background:var(--yel);overflow:hidden}
+.av svg{width:100%;height:100%;display:block}
+.bub{background:var(--card);border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px rgba(30,25,15,.12);font-size:15px;font-weight:500;line-height:1.4}
+.bub b{display:block;font-size:11.5px;font-weight:600;color:var(--mut);margin-bottom:2px}
+/* Untertitel */
+#cap{position:fixed;left:50%;bottom:calc(18px + var(--cardh,0px));transform:translate(-50%,8px);width:min(620px,92vw);background:var(--yel);border-radius:14px;padding:13px 18px;font-size:clamp(15.5px,2vw,18.5px);font-weight:600;line-height:1.35;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;z-index:6;box-shadow:0 12px 30px rgba(30,25,15,.12)}
+#cap.on{opacity:1;transform:translate(-50%,0)}
+/* Pops & Konfetti */
+.pop{position:fixed;z-index:30;pointer-events:none;font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;text-transform:uppercase;font-size:26px;line-height:1;color:var(--ink);background:var(--yel);padding:6px 12px 5px;border-radius:8px;transform:translate(-50%,-50%) rotate(-3deg);animation:pop 1.1s ease-out forwards;white-space:nowrap}
+.pop.meh{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:21px}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) rotate(-3deg) scale(.7)}15%{opacity:1;transform:translate(-50%,-60%) rotate(-3deg) scale(1.06)}100%{opacity:0;transform:translate(-50%,-150%) rotate(-3deg) scale(1)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:25;width:100%;height:100%}
+/* Sterne */
+.stars{display:flex;gap:3px}
+.stars svg{width:26px;height:26px}
+.stars.big svg{width:42px;height:42px;animation:starIn .45s cubic-bezier(.2,1.5,.4,1) backwards}
+.stars.big svg:nth-child(2){animation-delay:.12s}.stars.big svg:nth-child(3){animation-delay:.24s}
+@keyframes starIn{from{transform:scale(0)}to{transform:scale(1)}}
+/* Sticker */
+.stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:12px 0}
+.st{background:var(--bg2);border-radius:14px;padding:12px;text-align:left}
+.st img{width:78px;height:78px;border-radius:50%;display:block;margin:0 0 10px;background:#f4f3ee;box-shadow:0 6px 16px rgba(30,25,15,.12)}
+.st b{display:block;font-size:13.5px;font-weight:600;line-height:1.25;margin-bottom:4px}
+.st span{display:block;font-size:12.5px;color:#4a4740;line-height:1.4}
+.st.lock{opacity:.55}.st.lock img{filter:grayscale(1) opacity(.5);box-shadow:none}
+.st em{display:inline-block;margin-top:8px;font-style:normal;font-size:11px;font-weight:600;background:var(--grn);border-radius:6px;padding:2px 7px}
+.newst{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.newst span{display:flex;align-items:center;gap:8px;background:var(--bg2);border-radius:999px;padding:3px 12px 3px 3px;font-weight:600;font-size:13px}
+.newst img{width:34px;height:34px;border-radius:50%}
+@media (max-width:640px){
+ .hud{gap:6px;padding:10px}.chip{padding:5px 9px;min-height:42px}.chip .a{font-size:17px}.chip .b{font-size:10.5px}
+ .hud .btn{min-height:42px;padding:0 10px}.hud .btn span{display:none}.bar{width:60px}
+ .panel{padding:22px 18px 20px}.panel h1{font-size:44px}.panel h2{font-size:30px}
+ .guide{top:auto;bottom:12px}.av{width:46px;height:46px}.bub{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){.pop,.stars.big svg{animation:none}#cap,.guide{transition:none}}
+
+#akte{position:fixed;left:max(12px,2.4vw);top:80px;width:min(350px,38vw);z-index:5}
+#akte .panel{padding:18px 18px 16px}
+.tab{display:inline-flex;align-items:center;gap:7px;font:600 12.5px Inter,sans-serif;color:var(--mut);margin-bottom:8px}
+.tab:before{content:"";width:11px;height:11px;border-radius:50%;border:2.5px solid var(--ink)}
+#akte h3{font-size:28px}
+#akte .how{font-size:14.5px;font-weight:500;margin:6px 0 10px;line-height:1.4;color:#2c2a26}
+.note{background:var(--yel);border-radius:10px;padding:10px 12px;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--ink)}
+#tools{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;z-index:5;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw}
+#tools .btn{min-height:52px;font-size:15px;padding:0 20px}
+#lens{position:fixed;pointer-events:none;border-radius:16px;z-index:4;box-shadow:0 0 0 3px var(--ink),0 18px 40px rgba(30,25,15,.25)}
+.word{display:flex;gap:3px}
+.word i{width:24px;height:28px;border-radius:6px;background:var(--line);display:grid;place-items:center;font:normal 800 17px Archivo,"Arial Narrow",sans-serif;font-stretch:68%;color:var(--mut)}
+.word i.ok{background:var(--yel);color:var(--ink)}.word i.lost{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.opts{display:grid;gap:8px;margin:12px 0 4px}
+.opts button{font:500 15px Inter,sans-serif;text-align:left;background:var(--bg2);color:var(--ink);border:0;border-radius:12px;padding:14px 16px;cursor:pointer;transition:background .15s,transform .1s}
+.opts button:hover{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.opts button:active{transform:scale(.99)}
+.opts button.yes{background:var(--grn);font-weight:600}
+.opts button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.abc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
+.abc button{font:800 44px Archivo,"Arial Narrow",sans-serif;font-stretch:68%;background:var(--yel);border:0;border-radius:14px;min-height:84px;cursor:pointer;color:var(--ink);transition:transform .1s}
+.abc button:active{transform:scale(.97)}
+.abc button[disabled]{background:var(--line);opacity:.5;cursor:default}
+.stamp{display:block;width:max-content;max-width:100%;font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;text-transform:uppercase;font-size:54px;line-height:.9;padding:10px 16px 8px;border-radius:10px;margin:0 0 14px;animation:stamp .4s cubic-bezier(.2,1.4,.4,1)}
+.stamp.ok{background:var(--grn);color:var(--ink)}.stamp.no{background:var(--org);color:#fff}
+@keyframes stamp{from{transform:scale(1.4);opacity:0}to{transform:scale(1);opacity:1}}
+.clue{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center;background:var(--bg2);border-radius:14px;padding:12px;margin:8px 0}
+.clue img{width:92px;height:92px;border-radius:50%;box-shadow:0 6px 16px rgba(30,25,15,.12)}
+.clue span{font-size:14.5px;line-height:1.45}
+.wanted{display:grid;grid-template-columns:170px 1fr;gap:18px;align-items:start}
+.wanted .pic{background:var(--bg2);border-radius:14px;padding:12px}
+.wanted .pic img{width:100%;border-radius:50%;display:block;box-shadow:0 10px 24px rgba(30,25,15,.15)}
+.wanted .pic small{display:block;margin-top:10px;font-weight:600;font-size:12px;color:var(--mut)}
+.feat{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.feat li{border-top:1px solid var(--line);padding:9px 0;font-size:14.5px;line-height:1.35}
+.feat li:last-child{border-bottom:1px solid var(--line)}
+.feat li b{display:block;font-size:11.5px;font-weight:600;color:var(--mut)}
+.poster{background:var(--card)}
+.poster h1{background:var(--yel);display:inline-block;padding:8px 12px 4px;border-radius:8px}
+.lbl{position:fixed;z-index:4;transform:translate(-50%,0);font:800 26px Archivo,"Arial Narrow",sans-serif;font-stretch:68%;color:var(--ink);background:var(--yel);border-radius:8px;padding:4px 12px 2px;pointer-events:none}
+.guide{top:auto;bottom:84px;left:auto;right:max(12px,2.4vw);transform:none;width:min(380px,60vw)}
+.guide.off{transform:translateY(8px)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0}
+.steps div{background:var(--bg2);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:500;line-height:1.35}
+.steps b{display:block;font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;font-size:26px;line-height:1;margin-bottom:4px}
+.steps div:nth-child(1) b{color:var(--org)}.steps div:nth-child(2) b{color:#c25bbb}.steps div:nth-child(3) b{color:#3aa548}
+.hl{background:var(--yel);padding:0 4px;border-radius:4px;font-weight:600}
+@media (max-width:640px){
+ #akte{left:8px;right:8px;width:auto;top:64px}#akte .panel{padding:12px 14px}#akte h3{font-size:21px}#akte .how{font-size:13px;margin:2px 0 6px}.note{font-size:13px;padding:7px 10px}.tab{margin-bottom:4px}
+ #tools .btn{min-height:48px;padding:0 13px;font-size:14px}.word i{width:18px;height:22px;font-size:14px}
+ .guide{right:8px;left:8px;width:auto;bottom:76px}.stamp{font-size:42px}#ptsL{display:none}.hud .chip:first-child .a{font-size:15px}.hud .chip:first-child .b{font-size:10.5px}.hud .chip{padding:5px 8px}
+ .wanted{grid-template-columns:1fr}.wanted .pic{width:170px}.steps{grid-template-columns:1fr}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/environments/RoomEnvironment.js":"../vendor/three/addons/environments/RoomEnvironment.js"}}
+</script>
+<link rel="stylesheet" href="../shared/a11y.css">
+</head>
+<body>
+<noscript><div class="ov"><div class="panel"><h2>Arkanum</h2><p>Dieses Spiel braucht JavaScript. Bitte aktiviere JavaScript in deinem Browser.</p><p><a href="../">Zur Übersicht</a></p></div></div></noscript>
+<div id="stage" role="region" aria-label="Spielfeld"><canvas id="c" role="img" aria-label="3D-Ansicht der verdächtigen Vase"></canvas></div>
+<div id="lens" class="hide"></div>
+<div id="labels"></div>
+<div class="hud">
+  <div class="chip"><div><div class="a">Fälscher-Jagd</div><div class="b" id="hS">Spur 1 von 5</div></div></div>
+  <div class="chip" title="Gefundene Spuren"><div class="word" id="word" role="img"></div></div>
+  <div class="chip"><span id="pts" class="a">0</span><div class="b" id="ptsL">Punkte</div></div>
+  <div class="sp"></div>
+  <button class="btn" id="bWanted" title="Steckbrief"></button>
+  <button class="btn alt" id="bBook" title="Detektiv-Handbuch"></button>
+  <button class="btn alt" id="bHome" title="Zum Start"></button>
+</div>
+<div id="akte" class="hide"><div class="panel"><span class="tab" id="aN">Spur 1</span>
+  <h3 id="aT">Ein Paket ohne Absender</h3><p class="how" id="aH"></p><div class="note" id="aQ"></div>
+</div></div>
+<div id="tools" class="hide"><button class="btn alt" id="tFlip"></button><button class="btn alt" id="tLens"></button><button class="btn coral" id="tVerd"></button></div>
+<div class="guide off" id="guide" aria-hidden="true"><div class="av" id="gAv"></div><div class="bub"><b>Kommissarin Kobalt</b><span id="gT"></span></div></div>
+
+<div class="ov" id="start"><div class="panel" style="width:min(640px,100%)">
+  <span class="kick">Spiel 2 von 2</span>
+  <h1>Fälscher-Jagd</h1>
+  <div style="display:flex;gap:12px;align-items:flex-start;margin:4px 0 14px"><div class="av" id="sAv" style="width:54px;height:54px"></div><div class="bub" style="flex:1;box-shadow:none;background:var(--bg2)"><b>Kommissarin Kobalt</b>Alarm! Heute Nacht wurde im Museum die <span class="hl">Kobaltkönigin</span> gestohlen, eine der kostbarsten Vasen aus Meißen. Die Diebe wollen uns austricksen und schicken uns Fälschungen. Hilf mir, jede zu entlarven. Jede entlarvte Fälschung verrät uns einen Buchstaben vom Versteck!</div></div>
+  <div class="steps">
+    <div><b>1</b>Lies den Steckbrief. So sieht das Original aus.</div>
+    <div><b>2</b>Dreh jede Vase um und prüf die Marke mit der Lupe.</div>
+    <div><b>3</b>Sag, was nicht stimmt, oder ob es das Original ist.</div>
+  </div>
+  <p class="small kbdinfo">Mit Tastatur: <kbd>←</kbd> <kbd>→</kbd> drehen die Vase, <kbd>↑</kbd> <kbd>↓</kbd> kippen sie. Ist die Lupe an, bewegen die Pfeiltasten die Lupe.</p>
+  <div class="row"><button class="btn coral" id="bGo">Ermittlung starten</button><button class="btn" id="bWanted2">Steckbrief ansehen</button><a class="btn alt" href="../scherbenpuzzle/">Zuerst Spiel 1 spielen</a></div>
+  <p class="small" style="margin:12px 0 0">Die Kobaltkönigin und der Diebstahl sind ausgedacht. Die Merkmale der Marken sind echt.</p>
+  <p class="small legal"><a href="../">← Alle Spiele</a> · <a href="https://saasbricks.de/impressum">Impressum</a> · <a href="https://saasbricks.de/datenschutz">Datenschutz</a> · <a href="https://github.com/saasbricks/arkanum">Quellcode</a></p>
+</div></div>
+<div class="ov hide" id="wanted"><div class="panel poster" style="width:min(640px,100%)">
+  <span class="kick">Gestohlen · Fahndung läuft</span><h1>Die Kobaltkönigin</h1>
+  <div class="wanted"><div class="pic"><img id="wImg" alt="Boden der Kobaltkönigin"><small>So sieht ihr Boden aus</small></div>
+  <ul class="feat">
+    <li><b>Malerei:</b> nur Kobaltblau, zwölf Bildrahmen mit Granatäpfeln</li>
+    <li><b>Marke:</b> gekreuzte Schwerter, blau UNTER der Glasur, leicht verschwommen</li>
+    <li><b>Unter den Schwertern:</b> ein Stern (Marcolini-Zeit, 1774–1814)</li>
+    <li><b>Eingeprägte Nummer:</b> E 115</li>
+    <li><b>Malerzeichen:</b> zwei blaue Punkte rechts neben der Marke</li>
+    <li><b>Kennzeichen:</b> ein kleiner brauner Brennfleck links unten</li>
+  </ul></div>
+  <div class="row"><button class="btn" id="bWClose">Verstanden</button></div>
+</div></div>
+<div class="ov hide" id="verd"><div class="panel" id="vP" style="width:min(600px,100%)"></div></div>
+<div class="ov hide" id="book"><div class="panel" style="width:min(820px,100%)">
+  <span class="kick">Detektiv-Handbuch</span><h2>So erkennst du echtes Meißen</h2>
+  <div class="stk" id="bkG"></div>
+  <div class="row"><button class="btn" id="bBkClose">Schließen</button></div>
+</div></div>
+
+<script>
+(function(){var c=document.createElement('canvas'),g=null;try{g=c.getContext('webgl2')||c.getContext('webgl');}catch(e){}
+if(g){var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext();return;}
+addEventListener('DOMContentLoaded',function(){var p=document.querySelector('#start .panel');if(!p)return;p.querySelectorAll('.row,.lv,.how,.steps,.kbdinfo').forEach(function(n){n.remove();});
+var m=document.createElement('p');m.setAttribute('role','alert');m.innerHTML='<b>WebGL ist nicht verfügbar.</b> Dein Browser oder Gerät kann die 3D-Darstellung nicht anzeigen. Bitte versuche es mit einem aktuellen Browser oder aktiviere die Hardwarebeschleunigung.';p.insertBefore(m,p.querySelector('.legal'));});})();
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import * as A from '../shared/a11y.js';
+// Schriften, die auf Canvas gezeichnet werden, vorher laden
+await Promise.all(['700 72px Rubik','italic 700 40px "Cormorant Garamond"','600 15px Inter','800 20px Archivo'].map(f=>document.fonts.load(f))).catch(()=>{});
+{
+const TAU=Math.PI*2, H=2.8, TH=0.05, NF=12, CARTV=0.46;
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rngOf=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const D='#1b3a8f',M='#3f63bd',LB='#b7c6ec',WH='#fbfaf6';
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+/* ================= Pinsel ================= */
+function brush(c){
+  const leaf=(x,y,l,a,col=D)=>{c.save();c.translate(x,y);c.rotate(a);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(l*.5,-l*.28,l,0);c.quadraticCurveTo(l*.5,l*.28,0,0);c.fillStyle=col;c.fill();c.restore();};
+  const blossom=(x,y,r,col=D)=>{c.fillStyle=col;for(let i=0;i<5;i++){c.beginPath();c.arc(x+Math.cos(i*TAU/5)*r,y+Math.sin(i*TAU/5)*r,r*.62,0,TAU);c.fill();}c.fillStyle=WH;c.beginPath();c.arc(x,y,r*.45,0,TAU);c.fill();};
+  const onion=(x,y,s,rot=0)=>{c.save();c.translate(x,y);c.rotate(rot);c.scale(s,s);
+    c.beginPath();c.moveTo(0,-14);c.bezierCurveTo(20,-14,22,14,0,17);c.bezierCurveTo(-22,14,-20,-14,0,-14);c.fillStyle=M;c.globalAlpha=.6;c.fill();c.globalAlpha=1;c.strokeStyle=D;c.lineWidth=2.4/s;c.stroke();
+    c.lineWidth=1.4/s;for(const k of[-7,0,7]){c.beginPath();c.moveTo(k*.6,-12);c.quadraticCurveTo(k*1.5,2,k*.6,15);c.stroke();}
+    c.fillStyle=D;c.beginPath();c.moveTo(-9,-13);c.lineTo(-6,-24);c.lineTo(-2,-15);c.lineTo(0,-26);c.lineTo(2,-15);c.lineTo(6,-24);c.lineTo(9,-13);c.closePath();c.fill();
+    c.beginPath();c.moveTo(0,17);c.quadraticCurveTo(8,26,0,34);c.quadraticCurveTo(-6,26,0,17);c.fill();c.restore();};
+  const spray=(x,y,s,flip)=>{c.save();c.translate(x,y);c.scale(flip?-s:s,s);c.strokeStyle=D;c.lineWidth=3/s*1;c.lineCap='round';c.beginPath();c.moveTo(-40,10);c.bezierCurveTo(-20,-10,10,14,40,-6);c.stroke();
+    c.beginPath();c.moveTo(0,4);c.quadraticCurveTo(6,-14,18,-20);c.stroke();leaf(-26,0,16,-.9);leaf(-10,4,14,.9);leaf(14,2,16,-.7);leaf(28,-2,12,.8);
+    blossom(20,-24,4.2);blossom(42,-8,3.6);c.beginPath();for(let t=0;t<5;t+=.3){const r=1+t*1.6;c.lineTo(-40+Math.cos(t)*r,10+Math.sin(t)*r);}c.stroke();c.restore();};
+  const aster=(x,y,r)=>{c.save();c.translate(x,y);for(let i=0;i<14;i++){c.save();c.rotate(i*TAU/14);c.beginPath();c.ellipse(r*.62,0,r*.42,r*.16,0,0,TAU);c.fillStyle=LB;c.fill();c.strokeStyle=D;c.lineWidth=Math.max(1.6,r*.05);c.stroke();c.restore();}
+    c.beginPath();c.arc(0,0,r*.24,0,TAU);c.fillStyle=D;c.fill();for(let i=0;i<22;i++){const a=i*TAU/22;c.beginPath();c.arc(Math.cos(a)*r*1.12,Math.sin(a)*r*1.12,Math.max(1.4,r*.04),0,TAU);c.fill();}c.restore();};
+  return {leaf,blossom,onion,spray,aster};
+}
+
+/* ================= Marken ================= */
+function drawMark(c,x,y,S,m){
+  c.save();c.translate(x,y);c.lineCap='round';c.lineJoin='round';
+  const col=m.over?'#122a78':'#3858b4';c.strokeStyle=col;c.fillStyle=col;
+  if(m.over){c.shadowColor='rgba(10,20,60,.45)';c.shadowOffsetX=S*.012;c.shadowOffsetY=S*.018;c.shadowBlur=S*.01;}
+  else c.filter=`blur(${Math.max(.7,S*.009)}px)`;
+  if(m.type==='swords'){
+    for(const s of[-1,1]){const hx=-s*.30*S,hy=.36*S,tx=s*.34*S,ty=-.44*S,gx=lerp(hx,tx,.22),gy=lerp(hy,ty,.22);
+      c.lineWidth=.05*S;c.beginPath();c.moveTo(gx,gy);c.quadraticCurveTo((gx+tx)/2+s*.03*S,(gy+ty)/2,tx,ty);c.stroke();
+      c.lineWidth=.065*S;c.beginPath();c.moveTo(hx,hy);c.lineTo(gx,gy);c.stroke();
+      const dx=tx-hx,dy=ty-hy,L=Math.hypot(dx,dy),px=-dy/L,py=dx/L;c.lineWidth=.045*S;c.beginPath();c.moveTo(gx-px*.1*S,gy-py*.1*S);c.lineTo(gx+px*.1*S,gy+py*.1*S);c.stroke();
+      c.beginPath();c.arc(hx-dx/L*.03*S,hy-dy/L*.03*S,.037*S,0,TAU);c.fill();}
+    if(m.dot){c.beginPath();c.arc(0,.31*S,.042*S,0,TAU);c.fill();}
+    if(m.pfeiffer){c.beginPath();c.arc(0,-.47*S,.042*S,0,TAU);c.fill();}
+    if(m.star){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*TAU/10,r=i%2?.032*S:.08*S;c.lineTo(Math.cos(a)*r,.58*S+Math.sin(a)*r);}c.closePath();c.fill();}
+  }
+  if(m.type==='ar'){c.font=`italic 700 ${S*.66}px "Cormorant Garamond",Georgia,serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('A',-.13*S,-.02*S);c.fillText('R',.13*S,.04*S);
+    c.lineWidth=.03*S;c.beginPath();c.moveTo(-.4*S,.36*S);c.bezierCurveTo(-.1*S,.5*S,.2*S,.2*S,.42*S,.34*S);c.stroke();}
+  if(m.type==='L'){c.lineWidth=.06*S;for(const s of[-1,1]){c.save();c.rotate(-s*.42);c.beginPath();c.moveTo(0,-.42*S);c.lineTo(0,.28*S);c.lineTo(s*.2*S,.28*S);c.stroke();c.restore();}
+    for(let i=-1;i<=1;i++){c.beginPath();c.arc(i*.11*S,.5*S,.035*S,0,TAU);c.fill();}}
+  c.filter='none';c.shadowColor='transparent';
+  if(m.schleif){for(let i=0;i<m.schleif;i++){const y0=-.12*S+i*.2*S;c.strokeStyle='#c9c4b8';c.lineWidth=.05*S;c.beginPath();c.moveTo(-.5*S,y0+.08*S);c.lineTo(.5*S,y0-.08*S);c.stroke();c.strokeStyle='#efece4';c.lineWidth=.018*S;c.beginPath();c.moveTo(-.48*S,y0+.075*S);c.lineTo(.48*S,y0-.075*S);c.stroke();}}
+  if(m.model){c.font=`700 ${S*.17}px Georgia,serif`;c.textAlign='center';c.fillStyle='#ffffff';c.fillText(m.model,-1,.86*S-1);c.fillStyle='#b9b5aa';c.fillText(m.model,1,.86*S+1);c.fillStyle='#d6d2c7';c.fillText(m.model,0,.86*S);}
+  c.restore();
+}
+const imgCache={};
+function markImg(m){const k=JSON.stringify(m);if(imgCache[k])return imgCache[k];const cv=document.createElement('canvas');cv.width=cv.height=160;const c=cv.getContext('2d');
+  c.fillStyle='#f4f3ee';c.beginPath();c.arc(80,80,80,0,TAU);c.fill();if(m.type==='q'){c.fillStyle='#b9bdd2';c.font='700 72px Rubik,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('?',80,84);}else if(m.type!=='none')drawMark(c,80,m.model?66:78,96,m);else{c.fillStyle='#b9b5aa';c.font='600 15px Inter,sans-serif';c.textAlign='center';c.fillText('ohne Marke',80,85);}
+  return imgCache[k]=cv.toDataURL();}
+function baseTex(m){const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d'),C=N/2;
+  c.fillStyle='#ece6d8';c.fillRect(0,0,N,N);
+  c.fillStyle='#e2dbcb';c.beginPath();c.arc(C,C,C*.98,0,TAU);c.fill();
+  const r=rngOf(7);c.fillStyle='rgba(150,135,110,.25)';for(let i=0;i<900;i++){const a=r()*TAU,rr=C*(.84+r()*.14);c.fillRect(C+Math.cos(a)*rr,C+Math.sin(a)*rr,1.5,1.5);}
+  const g=c.createRadialGradient(C*.8,C*.75,10,C,C,C*.84);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#eff0ef');c.fillStyle=g;c.beginPath();c.arc(C,C,C*.84,0,TAU);c.fill();
+  if(m&&m.type!=='none'){drawMark(c,C,C-(m.model?C*.1:0),C*.62,m);}
+  if(m&&m.speck){c.fillStyle='rgba(120,78,40,.85)';c.beginPath();c.ellipse(C-C*.52,C+C*.5,9,6,.4,0,TAU);c.fill();c.fillStyle='rgba(120,78,40,.35)';c.beginPath();c.ellipse(C-C*.52,C+C*.5,15,11,.4,0,TAU);c.fill();}
+  if(m&&m.painter){c.fillStyle='#4a68bd';c.filter='blur(.8px)';for(let i=0;i<m.painter;i++){c.beginPath();c.arc(C+C*.55+i*12,C+C*.35,4.5,0,TAU);c.fill();}c.filter='none';}
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+
+
+/* ================= Filmbilder ================= */
+const FR={
+crucible(c,p){c.lineJoin='round';
+  for(let k=-1;k<=1;k++){const h=18+9*Math.sin(TAU*p*2+k*2.1);c.beginPath();c.moveTo(k*15-8,64);c.quadraticCurveTo(k*15-7,64-h*.6,k*15,64-h);c.quadraticCurveTo(k*15+7,64-h*.6,k*15+8,64);c.closePath();c.fillStyle=k?LB:M;c.fill();c.strokeStyle=D;c.lineWidth=2;c.stroke();}
+  c.lineWidth=3;c.strokeStyle=D;c.beginPath();c.moveTo(-30,8);c.quadraticCurveTo(-32,44,0,46);c.quadraticCurveTo(32,44,30,8);c.closePath();c.fillStyle=LB;c.fill();c.stroke();
+  c.lineWidth=1.4;for(let x=-24;x<=24;x+=6){c.beginPath();c.moveTo(x,14);c.lineTo(x*.85,40);c.stroke();}
+  c.lineWidth=3;c.beginPath();c.ellipse(0,8,30,6,0,0,TAU);c.fillStyle=WH;c.fill();c.stroke();
+  for(let b=0;b<4;b++){const q=(p+b/4)%1,y=4-q*72,x=Math.sin(q*7+b*2)*12,r=2.5+q*5;c.globalAlpha=1-q*.8;c.beginPath();c.arc(x,y,r,0,TAU);c.strokeStyle=D;c.lineWidth=2;c.stroke();}
+  c.globalAlpha=1;c.save();c.translate(0,-64);c.rotate(TAU*p/4);c.fillStyle=D;c.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8,rr=i%2?4:13;c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}c.fill();c.restore();},
+crane(c,p){c.lineJoin='round';c.lineWidth=2.4;c.strokeStyle=M;c.beginPath();c.moveTo(-70,58);c.quadraticCurveTo(-30,38,0,52);c.quadraticCurveTo(30,40,70,56);c.stroke();
+  c.fillStyle=LB;c.strokeStyle=D;c.lineWidth=2;c.beginPath();c.moveTo(16,44);c.quadraticCurveTo(34,26,52,44);c.closePath();c.fill();c.stroke();c.strokeRect(24,44,22,10);
+  const cx=Math.sin(TAU*p)*6;c.strokeStyle=M;c.beginPath();c.arc(-36+cx,-56,8,0,TAU*.75);c.stroke();c.beginPath();c.arc(-24+cx,-58,6,Math.PI,TAU*1.1);c.stroke();
+  const y=-8+5*Math.sin(TAU*p+1),a=Math.sin(TAU*p);c.save();c.translate(0,y);c.strokeStyle=D;c.lineWidth=2.2;
+  for(const sd of[-1,1]){c.fillStyle=WH;c.beginPath();c.moveTo(sd*6,0);c.quadraticCurveTo(sd*30,-26*a-6,sd*58,-40*a);c.quadraticCurveTo(sd*34,-8*a+6,sd*6,8);c.closePath();c.fill();c.stroke();
+    c.lineWidth=1.2;for(let f=1;f<4;f++){c.beginPath();c.moveTo(sd*(10+f*9),2);c.lineTo(sd*(14+f*11),-12*a-f*6*a);c.stroke();}c.lineWidth=2.2;
+    c.fillStyle=D;c.beginPath();c.moveTo(sd*58,-40*a);c.lineTo(sd*44,-30*a-2);c.lineTo(sd*46,-28*a+6);c.fill();}
+  c.fillStyle=WH;c.beginPath();c.ellipse(0,4,16,7,0,0,TAU);c.fill();c.stroke();c.beginPath();c.moveTo(14,2);c.quadraticCurveTo(28,-4,30,-16);c.stroke();c.fillStyle=D;c.beginPath();c.arc(30,-18,3.4,0,TAU);c.fill();c.beginPath();c.moveTo(32,-17);c.lineTo(42,-13);c.stroke();c.beginPath();c.moveTo(-14,6);c.lineTo(-30,22);c.moveTo(-12,8);c.lineTo(-26,26);c.stroke();c.restore();},
+swan(c,p){c.strokeStyle=D;c.lineWidth=2;
+  for(let r=0;r<3;r++){c.strokeStyle=r?M:D;c.beginPath();for(let x=-70;x<=70;x+=4)c.lineTo(x,40+r*12+Math.sin(x/11+TAU*p+r)*3);c.stroke();}c.strokeStyle=D;
+  for(const rx of[-52,54]){c.beginPath();c.moveTo(rx,64);c.quadraticCurveTo(rx+Math.sin(TAU*p)*6,10,rx+6+Math.sin(TAU*p)*10,-40);c.stroke();}
+  const y=10+3*Math.sin(TAU*p),w=8*Math.sin(TAU*p);c.save();c.translate(Math.sin(TAU*p)*4,y);c.fillStyle=WH;c.lineWidth=2.4;
+  c.beginPath();c.moveTo(-36,18);c.quadraticCurveTo(-30,0,-6,0);c.quadraticCurveTo(20,0,30,16);c.quadraticCurveTo(0,30,-36,18);c.fill();c.stroke();
+  c.beginPath();c.moveTo(-26,8);c.quadraticCurveTo(-10,-14-w,14,-6-w);c.quadraticCurveTo(0,6,-26,8);c.fillStyle=LB;c.fill();c.stroke();
+  for(let i=0;i<4;i++){c.beginPath();c.moveTo(-18+i*7,4-w*.4);c.lineTo(-12+i*7,-6-w*.8);c.stroke();}
+  c.beginPath();c.moveTo(24,12);c.quadraticCurveTo(40,-6,26,-22);c.quadraticCurveTo(18,-34,30,-40);c.stroke();c.fillStyle=D;c.beginPath();c.moveTo(30,-42);c.lineTo(40,-38);c.lineTo(30,-36);c.fill();c.restore();},
+pomegranate(c,p){const q=.5-.5*Math.cos(TAU*p),b=D;c.strokeStyle=b;c.lineWidth=2.4;
+  c.beginPath();c.moveTo(0,70);c.bezierCurveTo(-10,50,10,40,0,24);c.stroke();
+  for(const sd of[-1,1]){c.save();c.translate(0,46);c.rotate(sd*(.5+q*.5));c.beginPath();c.ellipse(0,-16,7,18,0,0,TAU);c.fillStyle=M;c.fill();c.stroke();c.restore();}
+  for(const sd of[-1,1]){c.save();c.translate(sd*44,-30);c.rotate(sd*TAU*p);c.beginPath();for(let t=0;t<5.5;t+=.25){const r=2+t*2.4;c.lineTo(Math.cos(t*sd)*r,Math.sin(t*sd)*r);}c.stroke();c.restore();}
+  for(const sd of[-1,1]){c.save();c.rotate(sd*q*.45);c.beginPath();c.arc(sd*q*6,0,26,sd<0?Math.PI*.5:-Math.PI*.5,sd<0?Math.PI*1.5:Math.PI*.5);c.closePath();c.fillStyle=WH;c.fill();c.stroke();c.restore();}
+  c.fillStyle=b;for(let i=0;i<9;i++){const a=i*2.4,r=4+i*2.1*q;c.globalAlpha=q;c.beginPath();c.arc(Math.cos(a)*r*.6,Math.sin(a)*r,2.6,0,TAU);c.fill();}c.globalAlpha=1;
+  c.beginPath();c.moveTo(-8,-26);c.lineTo(-4,-36);c.lineTo(0,-28);c.lineTo(4,-36);c.lineTo(8,-26);c.stroke();}
+};
+
+/* ================= Teil 1: Kapitel ================= */
+const LV=[
+{r:'I',y:'um 1708–1710',t:'Das Arkanum',nu:4,nv:2,seed:11,frame:'crucible',base:{type:'none'},learn:['nomark'],
+ prof:[[0,.56],[.05,.62],[.12,.5],[.35,.96],[.48,1.06],[.68,.82],[.85,.5],[.93,.47],[1,.58]],
+ cap:['Um 1708 soll der Alchemist Johann Friedrich Böttger für August den Starken Gold machen.','Mit Ehrenfried Walther von Tschirnhaus findet er stattdessen den Weg zum Hartporzellan.','Das erste Ergebnis ist ein rotbraunes, sehr hartes Steinzeug: das „Böttgersteinzeug“.','1710 wird in der Albrechtsburg die erste Porzellanmanufaktur Europas gegründet.'],
+ card:['Das Geheimnis hieß Arkanum','Die Rezeptur war Staatsgeheimnis. Schau auf den Boden: Die frühesten Stücke tragen noch keine Marke.']},
+{r:'II',y:'ab 1720',t:'Höroldts Farben',nu:4,nv:3,seed:23,frame:'crane',base:{type:'swords',painter:2},learn:['swords','ar','imit'],
+ prof:[[0,.6],[.06,.58],[.1,.46],[.3,1],[.48,1.12],[.7,.95],[.87,.6],[.94,.55],[1,.63]],
+ cap:['1720 kommt der Maler Johann Gregorius Höroldt nach Meißen.','Er entwickelt eine große Palette leuchtender Aufglasurfarben.','Seine Chinoiserien zeigen ein erträumtes Ostasien, das kaum ein Maler je gesehen hatte.','Gegen Nachahmer setzt Meißen auf eine Marke: die gekreuzten Schwerter.'],
+ card:['Echt oder falsch?','Die Schwerter sind eine der ältesten durchgehend verwendeten Bildmarken der Welt. Stücke für den Hof bekamen das Monogramm AR.']},
+{r:'III',y:'ab 1731',t:'Kaendlers Schwäne',nu:5,nv:3,seed:37,frame:'swan',base:{type:'swords',dot:1,model:'E 115'},learn:['dot','model','pfeiffer'],
+ prof:[[0,.5],[.08,.45],[.2,.8],[.45,1.08],[.64,.9],[.82,.5],[.92,.42],[1,.6]],
+ cap:['1731 kommt der Bildhauer Johann Joachim Kaendler an die Manufaktur.','Er macht Porzellan zur Skulptur: Tiere, Komödianten, ganze Gesellschaftsszenen.','Für Graf Heinrich von Brühl entsteht ab 1737 das berühmte Schwanenservice.','Mit mehr als 2.000 Teilen gilt es als Höhepunkt barocker Tafelkunst.'],
+ card:['Die Marke verrät die Zeit','Dieser Boden stammt aus der Punktzeit nach dem Siebenjährigen Krieg. Kaendler arbeitete da noch für die Manufaktur. Die eingeprägte Nummer gehört zur Form.']},
+{r:'IV',y:'um 1739',t:'Das Zwiebelmuster',nu:6,nv:3,seed:53,frame:'pomegranate',base:{type:'swords',star:1},learn:['star','schleif'],
+ prof:[[0,.62],[.05,.6],[.12,.62],[.4,1.1],[.55,1.07],[.75,.7],[.9,.52],[1,.57]],
+ cap:['Um 1739 entsteht ein Dekor in Kobaltblau unter der Glasur.','Vorbild ist chinesisches Porzellan. Die „Zwiebeln“ sind eigentlich Granatäpfel und Pfirsiche.','Das Zwiebelmuster wird der langlebigste Klassiker des Hauses und wird bis heute gemalt.','Seit 1991 ist die Manufaktur eine GmbH im Besitz des Freistaats Sachsen.'],
+ card:['Ein Klassiker über Epochen','Zwiebelmuster wurde auch unter Direktor Marcolini gefertigt, daher der Stern auf diesem Boden. Achte auch auf Kerben durch die Marke.']}
+];
+
+/* ================= Texturen ================= */
+function paint(L){
+  const W=2048,Hh=1024,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const c=cv.getContext('2d'),B=brush(c);
+  const Y=v=>(1-v)*Hh;c.lineJoin='round';c.lineCap='round';c.fillStyle=WH;c.fillRect(0,0,W,Hh);
+  const line=(v,w,col)=>{c.strokeStyle=col||D;c.lineWidth=w;c.beginPath();c.moveTo(0,Y(v));c.lineTo(W,Y(v));c.stroke();};
+  const feather=(v0,v1,step)=>{line(v0,4);line(v1,4);const a=Y(v0),b=Y(v1);c.lineWidth=2.4;c.strokeStyle=M;for(let x=0;x<W;x+=step){c.beginPath();c.moveTo(x,a);c.quadraticCurveTo(x+step*.6,(a+b)/2,x,b);c.stroke();}};
+  line(.985,8);line(.962,3);line(.015,8);line(.038,3);
+  feather(.775,.745,14);const uy=(Y(.95)+Y(.79))/2;
+  for(let k=0;k<12;k++){const x=(k+.5)*W/12;if(k%2)B.onion(x,uy-4,2.25,.3*(k%4===1?1:-1));else B.spray(x,uy+8,1.45,k%4===0);}
+  feather(.215,.185,14);const ly=(Y(.17)+Y(.05))/2;c.strokeStyle=D;c.lineWidth=2.4;
+  for(let x=0;x<W;x+=68){c.strokeStyle=D;c.lineWidth=2.4;c.beginPath();c.moveTo(x,Y(.05));c.quadraticCurveTo(x+34,ly-36,x+68,Y(.05));c.stroke();B.onion(x+34,ly+4,.62);}
+  const cw=150,ch=192,cy=Y(CARTV);
+  for(let k=0;k<NF;k++){const cx=(k+.5)/NF*W;
+    c.save();c.translate(cx,cy);c.beginPath();c.ellipse(0,0,cw/2,ch/2,0,0,TAU);c.fillStyle=WH;c.fill();c.clip();c.scale(cw/150,ch/180);FR[L.frame](c,k/NF);c.restore();
+    c.save();c.translate(cx,cy);c.strokeStyle=D;c.lineWidth=6;c.beginPath();c.ellipse(0,0,cw/2+3,ch/2+3,0,0,TAU);c.stroke();c.lineWidth=2.6;c.beginPath();c.ellipse(0,0,cw/2+13,ch/2+13,0,0,TAU);c.stroke();
+    c.strokeStyle=M;c.lineWidth=1.3;for(let i=0;i<40;i++){const a=i*TAU/40;c.beginPath();c.moveTo(Math.cos(a)*(cw/2+5),Math.sin(a)*(ch/2+5));c.lineTo(Math.cos(a+.05)*(cw/2+11),Math.sin(a+.05)*(ch/2+11));c.stroke();}
+    for(const s of[-1,1]){B.leaf(0,s*(ch/2+15),18,s*Math.PI/2-.5);B.leaf(0,s*(ch/2+15),18,s*Math.PI/2+.5);}
+    c.restore();const sx=cx+W/NF/2;c.fillStyle=D;for(const dy of[0,-26,26]){c.beginPath();c.arc(sx,cy+dy,dy?2.4:3.5,0,TAU);c.fill();}}
+  for(let k=0;k<NF;k++)B.aster((k+1)/NF*W,Y(.655),27);
+  for(let k=0;k<NF;k++)B.spray((k+.5)/NF*W,Y(.665),.95,k%2);
+  for(let k=0;k<NF;k++){const x=(k+.5)/NF*W;B.spray(x,Y(.29),1.0,(k+1)%2);B.aster(x+W/NF/2,Y(.3),15);}
+  return toTex(cv,true);
+}
+function paintPoly(){ // bunte Prunkvase (für einen Fall)
+  const W=2048,Hh=1024,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const c=cv.getContext('2d'),r=rngOf(99),Y=v=>(1-v)*Hh;
+  c.fillStyle=WH;c.fillRect(0,0,W,Hh);const gold='#c9a24f';
+  c.fillStyle=gold;c.fillRect(0,0,W,Y(.965));c.fillRect(0,Y(.035),W,Hh);c.fillRect(0,Y(.78),W,10);c.fillRect(0,Y(.2),W,10);
+  for(let k=0;k<70;k++){const x=r()*W,y=Y(.25+r()*.5),s=.7+r()*.9;
+    c.fillStyle='#4f8a3c';for(let i=0;i<3;i++){c.save();c.translate(x,y);c.rotate(r()*TAU);c.beginPath();c.ellipse(28*s,0,22*s,8*s,0,0,TAU);c.fill();c.restore();}
+    const col=['#c0392b','#d8578a','#e08a2c','#7a3fa0'][k%4];c.fillStyle=col;c.beginPath();c.arc(x,y,16*s,0,TAU);c.fill();c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=2;c.beginPath();c.arc(x,y,9*s,0,TAU*.8);c.stroke();}
+  for(let x=0;x<W;x+=40){c.fillStyle=gold;c.beginPath();c.arc(x,Y(.86),6,0,TAU);c.fill();}
+  return toTex(cv,true);
+}
+function plateTex(style){
+  const N=1024,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d'),B=brush(c),C=N/2;c.lineCap='round';c.lineJoin='round';
+  c.fillStyle=WH;c.fillRect(0,0,N,N);const ring=(r,w,col)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(C,C,r,0,TAU);c.stroke();};
+  if(style==='blue'){ring(C*.975,9,D);ring(C*.94,2.5,D);ring(C*.72,5,D);ring(C*.665,2.5,D);
+    c.strokeStyle=M;c.lineWidth=2;for(let i=0;i<120;i++){const a=i/120*TAU;c.beginPath();c.moveTo(C+Math.cos(a)*C*.672,C+Math.sin(a)*C*.672);c.lineTo(C+Math.cos(a+.025)*C*.713,C+Math.sin(a+.025)*C*.713);c.stroke();}
+    for(let k=0;k<12;k++){const a=k/12*TAU,x=C+Math.cos(a)*C*.83,y=C+Math.sin(a)*C*.83;if(k%2)B.onion(x,y,2.1,a+Math.PI/2);else{c.save();c.translate(x,y);c.rotate(a+Math.PI/2);B.spray(0,0,1.35,k%4===0);c.restore();}}
+    B.aster(C+95,C-95,64);c.save();c.translate(C-30,C+10);c.rotate(-.75);B.spray(0,0,3.1,false);c.restore();B.onion(C-110,C+120,2.6,-.4);
+    c.save();c.translate(C+40,C+150);c.rotate(.1);B.spray(0,0,2.2,true);c.restore();B.blossom(C-150,C-110,12);B.blossom(C-110,C-150,9);
+    c.fillStyle=D;c.beginPath();c.moveTo(C-60,C+230);c.quadraticCurveTo(C,C+150,C+70,C+232);c.closePath();c.fill();}
+  else{ // bunte Aufglasurmalerei, unruhig
+    ring(C*.975,10,'#c9a24f');const r=rngOf(5);
+    for(let k=0;k<9;k++){const x=C+(r()-.5)*360,y=C+(r()-.5)*320,s=1.4+r();c.fillStyle='#5b8f3a';for(let i=0;i<4;i++){c.save();c.translate(x,y);c.rotate(r()*TAU);c.beginPath();c.ellipse(34*s,0,30*s,10*s,0,0,TAU);c.fill();c.restore();}
+      c.fillStyle=['#c0392b','#d8578a','#e3a33b'][k%3];c.beginPath();c.arc(x,y,22*s,0,TAU);c.fill();c.strokeStyle='rgba(120,20,20,.6)';c.lineWidth=3;c.beginPath();c.arc(x,y,12*s,.3,TAU*.7);c.stroke();}
+    c.fillStyle='#2f2f2f';for(let i=0;i<5;i++){c.beginPath();c.arc(C+(r()-.5)*600,C+(r()-.5)*600,3,0,TAU);c.fill();}}
+  return toTex(cv,false);
+}
+function toTex(cv,wrap){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;if(wrap)t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return t;}
+
+/* ================= Geometrie ================= */
+function profile(pts){const cr=new THREE.CatmullRomCurve3(pts.map(([v,r])=>new THREE.Vector3(r,v,0)));const s=cr.getPoints(600),T=[];
+  for(let k=0;k<=512;k++){const v=k/512;let i=1;while(i<s.length-1&&s[i].y<v)i++;const a=s[i-1],b=s[i],t=Math.min(1,Math.max(0,(v-a.y)/((b.y-a.y)||1)));T.push(a.x+(b.x-a.x)*t);}
+  return v=>{const f=Math.min(1,Math.max(0,v))*512,i=Math.floor(f),t=f-i;return T[i]+((T[Math.min(512,i+1)]-T[i])*t);};}
+function buildShards(L,R){
+  const rnd=rngOf(L.seed),{nu,nv}=L,du=TAU/nu,dv=1/nv,off=rnd()*du,node=[];
+  for(let j=0;j<=nv;j++){const row=[];for(let i=0;i<nu;i++){let v=j*dv;if(j>0&&j<nv)v+=(rnd()-.5)*.34*dv;row.push({p:off+i*du+(rnd()-.5)*.38*du,v});}node.push(row);}
+  const N=(i,j)=>i<nu?node[j][i]:{p:node[j][i-nu].p+TAU,v:node[j][i-nu].v};
+  const co=()=>[1,2,3,4,5].map(k=>(rnd()*2-1)/k),vE=[],hE=[];
+  for(let j=0;j<=nv;j++){vE.push([]);hE.push([]);for(let i=0;i<nu;i++){vE[j].push(co());hE[j].push(j===0||j===nv?null:co());}}
+  const nz=(c,s)=>c?c.reduce((a,k,i)=>a+k*Math.sin((i+1)*Math.PI*s),0):0,aU=.075*du,aV=.11*dv;
+  const hEd=(i,j,s)=>{const a=N(i,j),b=N(i+1,j);return{p:lerp(a.p,b.p,s),v:lerp(a.v,b.v,s)+aV*nz(hE[j][i%nu],s)}};
+  const vEd=(i,j,t)=>{const a=N(i,j),b=N(i,j+1);return{p:lerp(a.p,b.p,t)+aU*nz(vE[j][i%nu],t),v:lerp(a.v,b.v,t)}};
+  const patch=(i,j,s,t)=>{const c0=hEd(i,j,s),c1=hEd(i,j+1,s),d0=vEd(i,j,t),d1=vEd(i+1,j,t),p00=N(i,j),p10=N(i+1,j),p01=N(i,j+1),p11=N(i+1,j+1);
+    const f=k=>(1-t)*c0[k]+t*c1[k]+(1-s)*d0[k]+s*d1[k]-((1-s)*(1-t)*p00[k]+s*(1-t)*p10[k]+(1-s)*t*p01[k]+s*t*p11[k]);return{p:f('p'),v:Math.min(1,Math.max(0,f('v')))}};
+  const P=(p,v,dr)=>{const r=R(v)+dr;return new THREE.Vector3(r*Math.sin(p),v*H,r*Math.cos(p));};
+  const S=12,out=[];
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){
+    const g=[];for(let t=0;t<=S;t++)for(let s=0;s<=S;s++)g.push(patch(i,j,s/S,t/S));
+    const id=(s,t)=>t*(S+1)+s,pos=[],uv=[],ix=[],oc=new THREE.Vector3();
+    g.forEach(q=>{const o=P(q.p,q.v,0);pos.push(o.x,o.y,o.z);uv.push(q.p/TAU,q.v);oc.add(o);});oc.multiplyScalar(1/g.length);
+    for(let t=0;t<S;t++)for(let s=0;s<S;s++){const a=id(s,t),b=id(s+1,t),c=id(s,t+1),d=id(s+1,t+1);ix.push(a,b,c,b,d,c);}
+    const nOut=ix.length,base=g.length;
+    g.forEach(q=>{const o=P(q.p,q.v,-TH);pos.push(o.x,o.y,o.z);uv.push(0,0);});
+    for(let t=0;t<S;t++)for(let s=0;s<S;s++){const a=base+id(s,t),b=base+id(s+1,t),c=base+id(s,t+1),d=base+id(s+1,t+1);ix.push(a,c,b,b,c,d);}
+    const loop=[];for(let s=0;s<S;s++)loop.push([s,0]);for(let t=0;t<S;t++)loop.push([S,t]);for(let s=S;s>0;s--)loop.push([s,S]);for(let t=S;t>0;t--)loop.push([0,t]);
+    const sb=pos.length/3;loop.forEach(([s,t])=>{const q=g[id(s,t)],o=P(q.p,q.v,0),n=P(q.p,q.v,-TH);pos.push(o.x,o.y,o.z,n.x,n.y,n.z);uv.push(0,0,0,0);});
+    for(let k=0;k<loop.length;k++){const a=sb+k*2,b=sb+((k+1)%loop.length)*2;ix.push(a,a+1,b,b,a+1,b+1);}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);
+    geo.addGroup(0,nOut,0);geo.addGroup(nOut,ix.length-nOut,1);geo.computeVertexNormals();geo.translate(-oc.x,-oc.y,-oc.z);geo.computeBoundingSphere();
+    const edge=loop.map(([s,t])=>{const q=g[id(s,t)];return P(q.p,q.v,.008);});
+    out.push({geo,c:oc,phi:(N(i,j).p+N(i+1,j).p+N(i,j+1).p+N(i+1,j+1).p)/4,edge});
+  }
+  return out;
+}
+const porcelain=map=>new THREE.MeshPhysicalMaterial({map,color:map?'#ffffff':'#f4f2ec',roughness:.14,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide,emissive:'#ffffff',emissiveIntensity:0});
+
+
+/* ================= Sticker / Handbuch (für 10–13 J.) ================= */
+const NB=[
+ {id:'nomark',t:'Noch ohne Marke',m:{type:'none'},x:'Ganz frühe Stücke haben noch kein Zeichen. Die Schwerter setzten sich erst später durch, ab 1731 überall.'},
+ {id:'swords',t:'Die gekreuzten Schwerter',m:{type:'swords'},x:'Mit dem Pinsel in Blau UNTER die Glasur gemalt. Darum sieht die Marke leicht verschwommen aus. Scharf und obendrauf? Verdächtig!'},
+ {id:'ar',t:'AR wie Augustus Rex',m:{type:'ar'},x:'AR steht für König August. Nur Stücke für den Hof bekamen es. Super selten, darum oft gefälscht.'},
+ {id:'imit',t:'Gekreuzt ist nicht gleich Meißen',m:{type:'L'},x:'Andere Firmen hatten ähnliche Zeichen, zum Beispiel zwei gekreuzte L mit Punkten aus England.'},
+ {id:'dot',t:'Punkt zwischen den Griffen',m:{type:'swords',dot:1},x:'Hergestellt zwischen 1763 und 1774. Man nennt das die Punktzeit.'},
+ {id:'model',t:'Eingeprägte Nummer',m:{type:'swords',model:'E 115'},x:'Seit 1763 gibt es eingeprägte Nummern. Sie verraten, wann die FORM erfunden wurde, nicht wann das Stück gemacht wurde.'},
+ {id:'pfeiffer',t:'Punkt oben zwischen den Klingen',m:{type:'swords',pfeiffer:1},x:'Hergestellt 1924 bis 1934. Achte darauf, WO der Punkt sitzt!'},
+ {id:'star',t:'Stern unter den Schwertern',m:{type:'swords',star:1},x:'Die Marcolini-Zeit, 1774 bis 1814. Benannt nach dem damaligen Chef der Manufaktur.'},
+ {id:'schleif',t:'Kerben durch die Marke',m:{type:'swords',schleif:2},x:'Heißt: zweite Wahl. Solche Stücke wurden oft unbemalt verkauft und später von anderen bemalt.'}
+];
+
+/* ================= Icons & Figuren ================= */
+const ICON={
+ bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+ book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></svg>',
+ grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+ flip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>',
+ lens:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>',
+ stamp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 7h3a2 2 0 0 1 2 2v3H5v-3a2 2 0 0 1 2-2h3z"/><path d="M5 19h14"/></svg>',
+ skip:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5l9 7-9 7zM13 5l9 7-9 7z"/></svg>',
+ star:(on)=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="${on?'#121212':'#8f897d'}" stroke-linejoin="round"/></svg>`
+};
+const AV={
+ lotte:'<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#ee8fe6"/><circle cx="32" cy="40" r="16" fill="#f3d3b8"/><path d="M13 33c1-13 11-19 20-19 10 0 17 6 18 15-8-4-22-5-38 4z" fill="#121212"/><circle cx="47" cy="17" r="4" fill="#121212"/><circle cx="26" cy="40" r="2.2" fill="#121212"/><circle cx="38" cy="40" r="2.2" fill="#121212"/><path d="M28 47c2.5 2 5.5 2 8 0" fill="none" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/><rect x="46" y="38" width="4" height="20" rx="2" transform="rotate(35 48 48)" fill="#1b3a8f"/></svg>',
+ kobalt:'<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#f2e95a"/><circle cx="30" cy="40" r="15" fill="#e9c3a2"/><rect x="9" y="25" width="42" height="4" rx="2" fill="#121212"/><path d="M16 27c1-9 7-14 14-14s13 5 14 14z" fill="#121212"/><circle cx="24" cy="39" r="2.2" fill="#121212"/><circle cx="35" cy="39" r="2.2" fill="#121212"/><path d="M25 46h9" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/><circle cx="48" cy="47" r="7" fill="#fff" fill-opacity=".75" stroke="#121212" stroke-width="3"/><path d="M53 52l5 5" stroke="#121212" stroke-width="3.4" stroke-linecap="round"/></svg>'
+};
+const starsHtml=(n,cls='')=>`<div class="stars ${cls}" role="img" aria-label="${n} von 3 Sternen">${[0,1,2].map(i=>ICON.star(i<n)).join('')}</div>`;
+
+/* ================= Szene ================= */
+const cv=$('c'),rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=1.0;rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
+const sc=new THREE.Scene(),pm=new THREE.PMREMGenerator(rd);sc.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+const cam=new THREE.PerspectiveCamera(36,1,.1,200),lcam=new THREE.PerspectiveCamera(10,1,.05,200);
+const key=new THREE.DirectionalLight('#fff7ec',1.7);key.position.set(-4,7,8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+{const s=key.shadow.camera;s.left=-12;s.right=12;s.top=10;s.bottom=-10;s.near=1;s.far=40;key.shadow.bias=-.0006;key.shadow.radius=6;}sc.add(key);
+{const fill=new THREE.DirectionalLight('#ffffff',.6);fill.position.set(6,2,5);sc.add(fill);
+ const low=new THREE.DirectionalLight('#ffffff',.5);low.position.set(0,-5,4);sc.add(low);
+ sc.add(new THREE.HemisphereLight('#ffffff','#cfc9be',.55));
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(80,60),new THREE.ShadowMaterial({opacity:.075}));wall.position.z=-2.6;wall.receiveShadow=true;sc.add(wall);}
+const shadowy=o=>{o.traverse(m=>{if(m.isMesh)m.castShadow=true;});return o;};
+const goldM=new THREE.MeshStandardMaterial({color:'#e2b24a',metalness:1,roughness:.22,emissive:'#6b4a10',emissiveIntensity:.3});
+const camPos=new THREE.Vector3(0,0,12),camLook=new THREE.Vector3(),camT=new THREE.Vector3(0,0,12),lookT=new THREE.Vector3();
+const tanH=()=>Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
+function setSize(){rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
+setSize();
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function screenOf(v){const p=v.clone().project(cam);return{x:(p.x+1)/2*innerWidth,y:(1-p.y)/2*innerHeight};}
+
+/* ================= Klang, Tweens, Effekte ================= */
+let ac=null;
+function tink(f=2400,vol=.12){if(!A.sound())return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;[1,1.51,2.76].forEach((m,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(vol/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+.9/(i+1));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1);});}catch(e){}}
+function jingle(){[0,120,240,420].forEach((d,i)=>setTimeout(()=>tink([1600,2000,2400,3200][i],.1),d));}
+function buzz(){if(!A.sound())return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(140,t+.25);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.32);}catch(e){}}
+const tw=[];function tween(d,step,end){tw.push({t:0,d,step,end});}
+function runTweens(dt){for(let i=tw.length-1;i>=0;i--){const x=tw[i];x.t+=dt;const k=Math.min(1,x.t/x.d);x.step(ease(k));if(k>=1){tw.splice(i,1);x.end&&x.end();}}}
+function pop(text,x,y,cls){const d=document.createElement('div');d.className='pop '+(cls||'');d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1150);}
+const fx=document.createElement('canvas');fx.id='fx';document.body.appendChild(fx);const fxc=fx.getContext('2d');let parts=[];
+function confetti(n=150){if(A.reduced())return;fx.width=innerWidth;fx.height=innerHeight;const cols=['#f2e95a','#ee8fe6','#f26a3d','#74e07e','#5cc3ef','#121212'];
+  for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.45,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*TAU,vr:(Math.random()-.5)*.4,w:6+Math.random()*8,h:4+Math.random()*6,c:cols[i%cols.length],l:1});}
+function fxStep(){if(!parts.length)return;fxc.clearRect(0,0,fx.width,fx.height);
+  parts.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l-=.006;fxc.save();fxc.globalAlpha=Math.max(0,p.l);fxc.translate(p.x,p.y);fxc.rotate(p.r);fxc.fillStyle=p.c;fxc.fillRect(-p.w/2,-p.h/2,p.w,p.h);fxc.restore();});
+  parts=parts.filter(p=>p.l>0&&p.y<fx.height+40);if(!parts.length)fxc.clearRect(0,0,fx.width,fx.height);}
+let guideT=0;
+function say(text,ms=6500){A.announce(text);const g=$('guide');if(!g)return;$('gT').textContent=text;g.classList.remove('off');clearTimeout(guideT);if(ms)guideT=setTimeout(()=>g.classList.add('off'),ms);}
+function hush(){const g=$('guide');g&&g.classList.add('off');clearTimeout(guideT);}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+function stickerGrid(have,all){return NB.map(n=>{const ok=all||have.has(n.id);return `<div class="st${ok?'':' lock'}"><img alt="" src="${markImg(ok?n.m:{type:'q'})}"><b>${ok?esc(n.t):'???'}</b><span>${ok?esc(n.x):'Noch nicht gefunden.'}</span>${all&&have.has(n.id)?'<em>aus Spiel 1</em>':''}</div>`;}).join('');}
+
+/* ================= Spiel 2: Die gestohlene Kobaltkönigin ================= */
+$('bWanted').innerHTML=ICON.book+'<span>Steckbrief</span>';$('bBook').innerHTML=ICON.book+'<span>Handbuch</span>';$('bHome').innerHTML=ICON.grid+'<span>Start</span>';
+$('tFlip').innerHTML=ICON.flip+'Umdrehen';$('tLens').innerHTML=ICON.lens+'Lupe';$('tVerd').innerHTML=ICON.stamp+'Urteil';$('gAv').innerHTML=AV.kobalt;$('sAv').innerHTML=AV.kobalt;
+const ORIG={type:'swords',star:1,model:'E 115',painter:2,speck:1};
+const WORD='MÜHLE';
+const CL={
+ decor:{t:'Die Malerei ist bunt statt nur kobaltblau',m:ORIG},
+ L:{t:'Keine Schwerter, sondern gekreuzte L',m:{type:'L'}},
+ dot:{t:'Punkt zwischen den Griffen statt Stern darunter',m:{type:'swords',dot:1}},
+ over:{t:'Die Marke liegt scharf OBEN auf der Glasur',m:{type:'swords',star:1,over:1}},
+ details:{t:'Malerpunkte und Brennfleck fehlen',m:{type:'swords',star:1,model:'E 115'}},
+ number:{t:'Die eingeprägte Nummer ist falsch'},
+ schleif:{t:'Kerben gehen durch die Marke',m:{type:'swords',star:1,schleif:2}},
+ pfeiffer:{t:'Punkt oben zwischen den Klingen statt Stern',m:{type:'swords',pfeiffer:1}}
+};
+const ROUNDS=[
+ {face:'poly',mark:ORIG,t:'Ein Paket ohne Absender',how:'Vor dem Präsidium steht ein Paket. Darin: eine Vase und ein Zettel.',q:'„Hier habt ihr eure Vase zurück. Wir haben sie nur ein bisschen hübscher gemacht. – Die Diebe“',
+  ans:'decor',opts:['decor','number','L','details'],tip:'Vergleich zuerst die Malerei mit dem Steckbrief. Manchmal sieht man es schon von vorne!',
+  why:'Die Kobaltkönigin ist nur in Kobaltblau bemalt. Diese hier ist bunt. Die Diebe haben einfach eine Kopie mit Blumen bemalt.'},
+ {face:'blue',mark:{type:'L',painter:2,speck:1},t:'Ein Angebot aus London',how:'Ein Sammler aus London bietet die Vase im Internet an. Wir lassen sie uns schicken.',q:'„Gekreuzte Zeichen auf dem Boden. Eindeutig die Kobaltkönigin!“',
+  ans:'L',opts:['dot','L','over','number'],tip:'Dreh die Vase um. Sind das wirklich Schwerter?',
+  why:'Das sind zwei gekreuzte L mit Punkten darunter, das Zeichen der englischen Firma Longton Hall. Ähnlich, aber nicht Meißen.'},
+ {face:'blue',mark:{type:'swords',dot:1,model:'E 115',painter:2,speck:1},t:'Das Hinterzimmer',how:'Ein anonymer Anruf: Die Vase steht im Hinterzimmer eines Antikladens in Dresden.',q:'„Schwerter, Nummer E 115, Malerpunkte. Alles da, oder?“',
+  ans:'dot',opts:['number','pfeiffer','dot','L'],tip:'Schau genau, was bei den Schwertern sitzt. Stern oder Punkt? Und wo?',
+  why:'Fast perfekt! Aber da ist ein Punkt zwischen den Griffen statt eines Sterns darunter. Das ist eine echte Meißen-Vase aus der Punktzeit 1763–1774, aber nicht unsere.'},
+ {face:'blue',mark:{type:'swords',star:1,model:'E 115',painter:2,speck:1,over:1},t:'Flohmarkt in Dresden',how:'Auf dem Flohmarkt verkauft ein Mann eine Vase, die genau wie die Kobaltkönigin aussieht.',q:'„Stern unter den Schwertern! Für euch nur 500 Euro.“',
+  ans:'over',opts:['schleif','over','details','dot'],tip:'Nimm die Lupe. Ist die Marke so verschwommen wie beim Original?',
+  why:'Mit der Lupe sieht man es: Die Marke ist knackscharf und liegt oben auf der Glasur. Echte Schwerter sind unter die Glasur gemalt und leicht verschwommen. Aufgemalt, also gefälscht!'},
+ {face:'blue',mark:{type:'swords',star:1,model:'E 115'},t:'Die Kiste im Taxi',how:'Ein Taxi liefert eine schwere Kiste ins Präsidium. Der Fahrer weiß von nichts.',q:'„Diesmal ist sie wirklich echt. Ehrenwort! – Die Diebe“',
+  ans:'details',opts:['details','over','schleif','number'],tip:'Das ist die beste Fälschung bisher. Prüf auch die kleinen Details vom Steckbrief!',
+  why:'Marke, Stern und Nummer stimmen. Aber die zwei Malerpunkte und der braune Brennfleck fehlen. Die Diebe haben nicht genau genug hingeschaut, du schon!'}
+];
+const FINAL=[{mark:{type:'swords',star:1,model:'E 115',painter:2,speck:1,schleif:2},why:'Kerben gehen durch die Marke. Das ist zweite Wahl, nicht die Kobaltkönigin.'},
+ {mark:{type:'swords',pfeiffer:1,model:'E 115',painter:2,speck:1},why:'Der Punkt sitzt oben zwischen den Klingen: 1924–1934. Zu jung für die Kobaltkönigin.'},
+ {mark:ORIG,orig:1}];
+const root=new THREE.Group();sc.add(root);
+let ri=0,score=0,obj=null,spinners=[],objMats=[],flipped=false,lens={on:false,x:0,y:0},st='start',off=new THREE.Vector3(),looked=false,found=[],finalOrder=[],tries=0;
+$('wImg').src=(()=>{const t=baseTex(ORIG),u=t.image.toDataURL();t.dispose();return u;})();
+function word(){$('word').setAttribute('aria-label','Lösungswort: '+[...WORD].map((ch,i)=>found[i]===1?ch:found[i]===0?'verloren':'offen').join(', '));$('word').innerHTML=[...WORD].map((ch,i)=>`<i class="${found[i]===1?'ok':found[i]===0?'lost':''}">${found[i]===1?ch:found[i]===0?'·':'?'}</i>`).join('');}
+function disposeObj(){if(!obj)return;root.remove(obj);obj.traverse(o=>o.geometry&&o.geometry.dispose());objMats.forEach(m=>{m.map&&m.map.dispose();m.dispose();});objMats=[];obj=null;spinners=[];$('labels').innerHTML='';}
+function vase(face,mark){const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
+  const Rv=profile(LV[1].prof),pts=[];for(let k=0;k<=80;k++){const v=k/80;pts.push(new THREE.Vector2(Rv(v),v*H));}
+  const vm=porcelain(face==='poly'?paintPoly():paint({frame:'pomegranate'})),bm=porcelain(baseTex(mark));objMats.push(vm,bm);
+  const bg=new THREE.CircleGeometry(Rv(.01)-.02,96);bg.rotateX(Math.PI/2);const b=new THREE.Mesh(bg,bm);b.position.y=.03;
+  inner.add(new THREE.Mesh(new THREE.LatheGeometry(pts,128),vm),b);inner.position.y=-H/2;return shadowy(g);}
+function build(list){disposeObj();obj=new THREE.Group();const n=list.length,sp=n>1?(cam.aspect>=1?2.35:1.55):0,sc0=n>1?(cam.aspect>=1?.68:.5):.95;
+  list.forEach((it,i)=>{const v=vase(it.face||'blue',it.mark);v.position.x=(i-(n-1)/2)*sp;v.scale.setScalar(sc0);v.rotation.y=-.35;obj.add(v);spinners.push(v);});
+  if(n>1)$('labels').innerHTML=list.map((_,i)=>`<div class="lbl" id="lb${i}">${'ABC'[i]}</div>`).join('');
+  root.add(obj);obj.rotation.set(.15,0,0);flipped=false;$('tFlip').innerHTML=ICON.flip+'Umdrehen';}
+function layout(now){const a=cam.aspect,th=tanH(),fin=st==='final';let hh;
+  if(fin){hh=a>=1?Math.max(2.4,4.0/a):Math.max(2.4,2.45/a);off.set(0,a>=1?-.25:-hh*.08,0);}
+  else if(a>=1){hh=2.4;off.set(Math.min(1.7,hh*a*.24),-.05,0);}else{hh=Math.max(2.4,2.05/a);off.set(0,-hh*.12,0);}
+  camT.set(0,0,hh/th);lookT.set(0,0,0);root.position.copy(off);if(now){camPos.copy(camT);camLook.copy(lookT);}}
+function loadRound(i){ri=i;const r=ROUNDS[i];st='look';looked=false;build([r]);
+  $('aN').textContent='Spur '+(i+1);$('aT').textContent=r.t;$('aH').textContent=r.how;$('aQ').textContent=r.q;$('hS').textContent=`Spur ${i+1} von ${ROUNDS.length}`;$('pts').textContent=score;word();
+  setLens(false);layout(false);A.announce(`Spur ${i+1} von ${ROUNDS.length}: ${r.t}. ${r.how} ${r.q}`);descr('front',true);setTimeout(()=>say(r.tip,7000),600);}
+function loadFinal(){st='final';looked=false;tries=0;finalOrder=[0,1,2].sort(()=>Math.random()-.5);build(finalOrder.map(k=>({face:'blue',mark:FINAL[k].mark})));
+  const n=found.filter(x=>x===1).length;
+  $('aN').textContent='Finale';$('aT').textContent='Das Versteck';$('aH').textContent=n>=3?`Deine Spuren ergeben „${WORD}“: die alte Mühle an der Elbe! Dort stehen drei Vasen. Nur eine ist die Kobaltkönigin.`:'Mit Mühe finden wir das Versteck: eine alte Mühle an der Elbe! Dort stehen drei Vasen. Nur eine ist die Kobaltkönigin.';
+  $('aQ').textContent='„Die echte kriegt ihr nie! – Die Diebe“';$('hS').textContent='Finale';word();setLens(false);layout(false);
+  descr('front',true);say('Dreh alle drei um und vergleich jede Marke mit dem Steckbrief. Die Lupe hilft!',8000);}
+function flipTo(back){if(!obj)return;flipped=back;if(back)looked=true;const x0=obj.rotation.x,tx=back?-Math.PI/2:.15,ys=spinners.map(s=>s.rotation.y);tink(back?1500:1800,.05);
+  tween(.7,k=>{obj.rotation.x=lerp(x0,tx,k);spinners.forEach((s,i)=>{const y0=ys[i],t=Math.round(y0/TAU)*TAU+(back?0:-.35);s.rotation.y=lerp(y0,t,k);});});
+  $('tFlip').innerHTML=ICON.flip+(back?'Vorderseite':'Umdrehen');descr(back?'base':'front');}
+$('tFlip').onclick=()=>flipTo(!flipped);
+function setLens(on){lens.on=on;$('lens').classList.toggle('hide',!on);$('tLens').classList.toggle('on',on);}
+$('tLens').onclick=()=>{setLens(!lens.on);if(lens.on&&A.kbd())A.kbdHint('Pfeiltasten bewegen die Lupe');if(!lens.on)A.kbdHint(null);if(lens.on&&flipped)descr('lens');if(lens.on){const c=screenOf(root.position);lens.x=c.x;lens.y=c.y;if(!flipped)say('Die Marke ist auf dem Boden. Dreh die Vase um!',4000);}};
+$('tVerd').onclick=()=>{if(st!=='look'&&st!=='final')return;setLens(false);hush();st==='final'?finalAsk():ask();};
+function ask(){const r=ROUNDS[ri];
+  $('vP').innerHTML=`<span class="kick">Spur ${ri+1} · ${esc(r.t)}</span><h2>Was stimmt nicht?</h2>${looked?'':'<p class="small" style="color:#b23c12;font-weight:600">Du hast dir den Boden noch nicht angesehen!</p>'}
+   <div class="opts">${r.opts.map(k=>`<button data-o="${k}">${esc(CL[k].t)}</button>`).join('')}<button class="yes" data-o="orig">Alles stimmt: Das ist die Kobaltkönigin!</button></div>
+   <div class="row"><button class="btn alt" id="vBack">Nochmal ansehen</button><button class="btn alt" id="vW">Steckbrief</button></div>`;
+  $('verd').classList.remove('hide');$('vBack').onclick=()=>$('verd').classList.add('hide');$('vW').onclick=()=>$('wanted').classList.remove('hide');
+  $('vP').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>result(b.dataset.o));}
+function result(o){const r=ROUNDS[ri],ok=o===r.ans,fooled=o==='orig';const pts=ok?3:0;score+=pts;found[ri]=ok?1:0;$('pts').textContent=score;word();
+  if(ok){jingle();confetti(110);}else buzz();
+  const head=ok?'Entlarvt!':fooled?'Reingelegt!':'Knapp daneben';
+  const txt=ok?`Super! Neuer Buchstabe fürs Versteck: <b>${WORD[ri]}</b>`:fooled?'Die Diebe lachen sich ins Fäustchen: Das war eine Fälschung! Der Buchstabe für diese Spur ist verloren.':'Es ist eine Fälschung, aber aus einem anderen Grund. Der Buchstabe für diese Spur ist verloren.';
+  $('vP').innerHTML=`<div class="stamp ${ok?'ok':'no'}">${head}</div><p>${txt}</p>
+   <div class="clue"><img alt="${esc(markText(r.mark))}" src="${markImg(r.mark)}"><span><b>Der Beweis:</b> ${esc(r.why)}</span></div>
+   <div class="row"><button class="btn" id="vNext">${ri<ROUNDS.length-1?'Nächste Spur':'Zum Versteck!'}</button></div>`;
+  $('vNext').onclick=()=>{$('verd').classList.add('hide');if(ri<ROUNDS.length-1)loadRound(ri+1);else loadFinal();};st='result';}
+function finalAsk(){$('vP').innerHTML=`<span class="kick">Finale</span><h2>Welche ist die Kobaltkönigin?</h2>${looked?'':'<p class="small" style="color:#b23c12;font-weight:600">Schau dir erst die Böden an!</p>'}
+   <div class="abc">${[0,1,2].map(i=>`<button data-k="${i}" ${FINAL[finalOrder[i]].gone?'disabled':''}>${'ABC'[i]}</button>`).join('')}</div>
+   <div class="row"><button class="btn alt" id="vBack">Nochmal ansehen</button><button class="btn alt" id="vW">Steckbrief</button></div>`;
+  $('verd').classList.remove('hide');$('vBack').onclick=()=>$('verd').classList.add('hide');$('vW').onclick=()=>$('wanted').classList.remove('hide');
+  $('vP').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>pick(+b.dataset.k));}
+function pick(i){const f=FINAL[finalOrder[i]];tries++;
+  if(f.orig){const pts=tries===1?5:2;score+=pts;$('pts').textContent=score;end(true,pts);return;}
+  buzz();f.gone=1;if(tries>=2){end(false,0,i);return;}
+  $('vP').innerHTML=`<div class="stamp no">Fälschung!</div><div class="clue"><img alt="${esc(markText(f.mark))}" src="${markImg(f.mark)}"><span><b>Vase ${'ABC'[i]}:</b> ${esc(f.why)}</span></div><p>Du hast noch einen Versuch!</p><div class="row"><button class="btn" id="vRe">Nochmal ansehen</button></div>`;
+  $('vRe').onclick=()=>{$('verd').classList.add('hide');};}
+function end(win,pts){st='end';FINAL.forEach(f=>delete f.gone);const max=ROUNDS.length*3+5,s3=score>=max-3?3:score>=max*.55?2:1,rank=['','Junior-Detektiv','Profi-Spürnase','Meister-Detektiv'][s3];
+  if(win){confetti(220);jingle();}
+  $('vP').innerHTML=`<span class="kick">${win?'Fall gelöst!':'Die Diebe sind entkommen'}</span><h1>${win?'Die Kobaltkönigin ist zurück!':'So knapp!'}</h1>
+   <p>${win?`Du hast die echte Vase erkannt${pts?` (+${pts} Punkte)`:''}. Sie steht wieder sicher im Museum, und die Diebe sitzen hinter Gittern.`:'Beide Versuche waren Fälschungen. Die echte Kobaltkönigin hatte den Stern, die Nummer E 115, zwei Malerpunkte und den Brennfleck.'}</p>
+   ${starsHtml(win?s3:1,'big')}<p style="margin-top:10px"><b>${win?rank:'Junior-Detektiv'}</b> · ${score} von ${max} Punkten</p>
+   <p class="small">Merke: Ein Zeichen allein beweist nichts. Erst wenn alle Details stimmen, ist es das Original.</p>
+   <div class="row"><button class="btn coral" id="vAgain">Nochmal ermitteln</button><a class="btn alt" href="../scherbenpuzzle/">Zu Spiel 1</a></div>`;
+  $('verd').classList.remove('hide');$('vAgain').onclick=()=>{$('verd').classList.add('hide');begin();};}
+function begin(){score=0;found=[];show('play');loadRound(0);tink(2200,.08);}
+function openBook(){const have=new Set(store.get('ark1-stickers',[]));$('bkG').innerHTML=stickerGrid(have,true);$('book').classList.remove('hide');}
+$('bBook').onclick=openBook;$('bBkClose').onclick=()=>$('book').classList.add('hide');
+$('bWanted').onclick=$('bWanted2').onclick=()=>$('wanted').classList.remove('hide');$('bWClose').onclick=()=>$('wanted').classList.add('hide');
+function show(m){const play=m==='play';$('akte').classList.toggle('hide',!play);$('tools').classList.toggle('hide',!play);}
+$('bGo').onclick=()=>{$('start').classList.add('hide');begin();setTimeout(()=>{if(st==='look')$('wanted').classList.remove('hide');},500);};
+$('bHome').onclick=()=>{setLens(false);hush();show('start');$('verd').classList.add('hide');$('start').classList.remove('hide');st='start';};
+
+/* Eingabe */
+let rotating=false,lastX=0,lastY=0;
+const active=()=>st==='look'||st==='final';
+function moveLens(e){lens.x=e.clientX;lens.y=e.clientY-(e.pointerType==='touch'?110:0);}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(!active())return;if(lens.on){moveLens(e);return;}rotating=true;lastX=e.clientX;lastY=e.clientY;});
+cv.addEventListener('pointermove',e=>{if(!active())return;if(lens.on&&(e.pointerType==='mouse'||e.buttons)){moveLens(e);return;}
+  if(rotating&&obj){const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;spinners.forEach(s=>s.rotation.y+=dx*.01);obj.rotation.x=Math.max(-1.7,Math.min(1.7,obj.rotation.x+dy*.01));if(obj.rotation.x<-1)looked=true;}});
+const up=()=>{rotating=false;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* Loop */
+const clk=new THREE.Clock(),lensEl=$('lens');
+function frame(){const dt=Math.min(.05,clk.getDelta());runTweens(dt);fxStep();
+  if(obj&&!active()&&!tw.length&&!A.reduced())spinners.forEach(s=>s.rotation.y+=dt*.25);
+  camPos.lerp(camT,.06);camLook.lerp(lookT,.06);cam.position.copy(camPos);cam.lookAt(camLook);
+  rd.setViewport(0,0,innerWidth,innerHeight);rd.render(sc,cam);
+  spinners.forEach((s,i)=>{const el=$('lb'+i);if(!el)return;const p=new THREE.Vector3();s.getWorldPosition(p);p.y-=1.25*s.scale.x+.15;const q=screenOf(p);el.style.left=q.x+'px';el.style.top=q.y+'px';});
+  if(lens.on){const sz=Math.round(Math.min(240,Math.min(innerWidth,innerHeight)*.42));
+    ndc.set(lens.x/innerWidth*2-1,-(lens.y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+    lcam.position.copy(cam.position);lcam.fov=THREE.MathUtils.radToDeg(2*Math.atan(tanH()*(sz/innerHeight)/3));lcam.aspect=1;lcam.updateProjectionMatrix();lcam.lookAt(cam.position.clone().add(ray.ray.direction));
+    const x=Math.round(lens.x-sz/2),y=Math.round(innerHeight-lens.y-sz/2);rd.setScissorTest(true);rd.setScissor(x,y,sz,sz);rd.setViewport(x,y,sz,sz);rd.setClearColor(0xe8e6e1,1);rd.clear();rd.render(sc,lcam);rd.setScissorTest(false);rd.setClearColor(0x000000,0);
+    lensEl.style.width=lensEl.style.height=sz+'px';lensEl.style.left=(lens.x-sz/2)+'px';lensEl.style.top=(lens.y-sz/2)+'px';}
+  requestAnimationFrame(frame);}
+addEventListener('resize',()=>{setSize();layout(false);});
+/* ===== Barrierefreiheit (saasbricks): Tastatur, Screenreader-Beschreibungen ===== */
+A.init({close:{wanted:'bWClose',book:'bBkClose',verd:'vBack'},refocus:['vP'],home:'#tFlip',regions:{'.hud':'Spielleiste','#akte':'Ermittlungsakte','#tools':'Werkzeuge'},hidden:['#labels','#lens','#fx']});
+const srDesc=document.createElement('p');srDesc.className='sr-only';srDesc.id='srDesc';$('akte').querySelector('.panel').appendChild(srDesc);
+function markText(m){if(!m||m.type==='none')return 'Keine Marke.';const p=[];
+  if(m.type==='swords')p.push('gekreuzte Schwerter');else if(m.type==='L')p.push('zwei gekreuzte L mit drei Punkten darunter');else if(m.type==='ar')p.push('verschlungenes Monogramm AR');
+  if(m.star)p.push('ein Stern unter den Schwertern');if(m.dot)p.push('ein Punkt zwischen den Griffen');if(m.pfeiffer)p.push('ein Punkt oben zwischen den Klingen');
+  if(m.schleif)p.push(`${m.schleif===2?'zwei':m.schleif} Kerben quer durch die Marke`);if(m.model)p.push(`eingeprägte Nummer ${m.model}`);
+  if(m.painter)p.push(`${m.painter===2?'zwei':m.painter} blaue Malerpunkte rechts neben der Marke`);if(m.speck)p.push('ein kleiner brauner Brennfleck links unten');
+  const t=p.join(', ');return t.charAt(0).toUpperCase()+t.slice(1)+'.';}
+function descr(kind,quiet){if(!obj)return;
+  const list=st==='final'?finalOrder.map((k,i)=>({n:'Vase '+'ABC'[i],m:FINAL[k].mark,face:'blue'})):[{n:'Die Vase',m:ROUNDS[ri].mark,face:ROUNDS[ri].face}];
+  const t=list.map(x=>kind==='front'?`${x.n}, Vorderseite: ${x.face==='poly'?'bunte Blumenmalerei in vielen Farben.':'Malerei nur in Kobaltblau, zwölf Bildrahmen mit Granatäpfeln.'}`
+    :kind==='base'?`${x.n}, Boden: ${markText(x.m)}`
+    :`${x.n}, mit der Lupe: ${x.m.over?'Die Marke ist knackscharf und liegt oben auf der Glasur.':'Die Marke ist leicht verschwommen, sie liegt unter der Glasur.'}`).join(' ');
+  srDesc.textContent=t;if(!quiet)A.announce(t);}
+addEventListener('keydown',e=>{const k=e.key;if(!k.startsWith('Arrow')||A.dialogOpen()||!active()||!obj)return;e.preventDefault();
+  if(lens.on){const d=24;lens.x=Math.max(0,Math.min(innerWidth,lens.x+(k==='ArrowLeft'?-d:k==='ArrowRight'?d:0)));lens.y=Math.max(0,Math.min(innerHeight,lens.y+(k==='ArrowUp'?-d:k==='ArrowDown'?d:0)));return;}
+  if(k==='ArrowLeft'||k==='ArrowRight'){spinners.forEach(s=>s.rotation.y+=(k==='ArrowLeft'?-1:1)*.35);return;}
+  const was=obj.rotation.x<-1;obj.rotation.x=Math.max(-1.7,Math.min(1.7,obj.rotation.x+(k==='ArrowUp'?-1:1)*.3));
+  if(obj.rotation.x<-1){looked=true;if(!was)descr('base');}});
+build([{face:'blue',mark:ORIG}]);st='start';layout(true);word();frame();
+window.T={go:i=>{$('start').classList.add('hide');$('verd').classList.add('hide');show('play');if(i<5)loadRound(i);else loadFinal();layout(true);},flip:()=>flipTo(true),lens:(x,y)=>{setLens(true);lens.x=x;lens.y=y;},st:()=>st,order:()=>finalOrder};
+}
+</script>
+</body>
+</html>
