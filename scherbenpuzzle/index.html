@@ -491,7 +491,7 @@ function rr(w,r){const s=new THREE.Shape(),h=w/2;s.moveTo(-h+r,-h);s.lineTo(h-r,
 function buildTiles(cell){while(tiles.children.length){const t=tiles.children.pop();t.geometry.dispose();t.material.dispose();}
   const w=Math.min(cell*.88,2.2);shards.forEach((s,i)=>{if(s.placed)return;const m=new THREE.Mesh(rr(w,w*.16),new THREE.MeshStandardMaterial({color:TILEC[i%TILEC.length],roughness:.9}));m.position.set(s.slot.x,s.slot.y,-.45);m.receiveShadow=true;s.tile=m;tiles.add(m);});}
 const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-1.45),hit=new THREE.Vector3();
-let L,R,mats,baseMat,shards=[],ghost=null,lvl=0,state='menu',vaseY=0,dist=10,isPortrait=false,trayScale=1,drag=null,near=false,rotVel=0,hints=0,misses=0,snaps=0,idleT=0;
+const PT=.12,PY=.55,PTOP=1.35,PBOT=1.0;let VS=1,L,R,mats,baseMat,shards=[],ghost=null,lvl=0,state='menu',vaseY=0,dist=10,isPortrait=false,trayScale=1,drag=null,near=false,rotVel=0,hints=0,misses=0,snaps=0,idleT=0;
 let have=new Set(store.get('ark1-stickers',[])),best=store.get('ark1-stars',[0,0,0,0]),demo=false;
 $('bSkip').classList.add('hide');
 
@@ -524,9 +524,9 @@ function loadLevel(n){
 }
 function layout(snapNow){
   const a=cam.aspect,th=tanH();let hw,hh;const rects=[];isPortrait=a<1;
-  if(!isPortrait){hh=Math.max(3.35,5.5/a);hw=hh*a;vaseY=-H/2-.2;rects.push([-hw+.35,-1.6,-hh+.45,hh-1.15],[1.6,hw-.35,-hh+.45,hh-1.15]);}
-  else{hw=2.45;hh=hw/a;vaseY=hh-1.25-H;rects.push([-hw+.3,hw-.3,-hh+1.4,vaseY-.35]);}
-  dist=hh/th;vase.position.y=vaseY;stand.position.y=vaseY;
+  if(!isPortrait){VS=1;hh=Math.max(3.35,5.5/a);hw=hh*a;vaseY=-H/2-.2;rects.push([-hw+.35,-1.6,-hh+.45,hh-1.15],[1.6,hw-.35,-hh+.45,hh-1.15]);}
+  else{hw=2.45;hh=hw/a;VS=a<.8?.7:.82;vaseY=hh-PTOP-H*VS;rects.push([-hw+.15,hw-.15,-hh+PBOT,vaseY-.75*VS]);}
+  dist=hh/th;vase.position.y=vaseY;stand.position.y=vaseY;vase.scale.setScalar(VS);stand.scale.setScalar(VS);
   const n=shards.length;if(n){
     const per=rects.map((_,i)=>Math.floor(n/rects.length)+(i<n%rects.length?1:0));let maxR=0;shards.forEach(s=>maxR=Math.max(maxR,s.rad));
     const slots=[];let cell=99;
@@ -536,7 +536,7 @@ function layout(snapNow){
     shards.forEach((s,i)=>{s.slot.copy(slots[i]);if(!s.placed&&s!==drag){if(snapNow){s.mesh.position.copy(s.slot);s.mesh.rotation.copy(s.tilt);s.mesh.scale.setScalar(trayScale);}else s.home=true;}});buildTiles(cell);}
   camMode(state==='film'||state==='done'?'film':'play',snapNow);
 }
-function camMode(m,now){if(m==='film'){const by=vaseY+CARTV*H,hh=isPortrait?1.55/cam.aspect:2.05;camT.set(0,by+.1,hh/tanH());lookT.set(0,by,0);}else{camT.set(0,0,dist);lookT.set(0,0,0);}if(now){camPos.copy(camT);camLook.copy(lookT);}}
+function camMode(m,now){if(m==='film'){const by=vaseY+CARTV*H*VS,hh=(isPortrait?1.55/cam.aspect:2.05)*VS;camT.set(0,by+.1,hh/tanH());lookT.set(0,by,0);}else{const tl=isPortrait?PT:.1,ly=isPortrait?PY:-.1;camT.set(0,ly+Math.sin(tl)*dist,Math.cos(tl)*dist);lookT.set(0,ly,0);}if(now){camPos.copy(camT);camLook.copy(lookT);}}
 function hud(){const p=shards.filter(s=>s.placed).length;if(p&&state==='play')A.announce(`Eingesetzt. ${p} von ${shards.length} Scherben.`);srShards();$('cnt').textContent=`${p}/${shards.length}`;$('bar').style.width=(p/shards.length*100)+'%';}
 function targetOf(s,pos,quat){vase.updateMatrixWorld();pos&&pos.copy(s.c).applyMatrix4(vase.matrixWorld);quat&&quat.setFromEuler(new THREE.Euler(0,vase.rotation.y,0));}
 const facing=s=>s.base||Math.cos(s.phi+vase.rotation.y)>.45;
@@ -544,7 +544,7 @@ const dragQ=s=>new THREE.Quaternion().setFromEuler(s.base?new THREE.Euler(-Math.
 function snap(s,quiet){s.placed=true;if(s.tile){const t=s.tile;tween(.35,k=>t.scale.setScalar(Math.max(.001,1-k)),()=>{t.visible=false;});}snaps++;idleT=0;const p0=s.mesh.position.clone(),q0=s.mesh.quaternion.clone(),s0=s.mesh.scale.x,tp=new THREE.Vector3(),tq=new THREE.Quaternion();tink(s.base?1900:2600,.14);
   if(!quiet)pop(s.base?'Boden drin!':PRAISE[Math.floor(Math.random()*PRAISE.length)],ptr.x,ptr.y-30);
   if(lvl===0&&!quiet){if(snaps===1)say('Super! Ist eine Stelle hinten? Zieh neben der Vase, dann dreht sie sich.');else if(snaps===3)say('Die runde Scherbe ist der Boden. Die kommt unten in den Fuß!');}
-  tween(.32,k=>{targetOf(s,tp,tq);s.mesh.position.lerpVectors(p0,tp,k);s.mesh.quaternion.slerpQuaternions(q0,tq,k);s.mesh.scale.setScalar(lerp(s0,1,k));},
+  tween(.32,k=>{targetOf(s,tp,tq);s.mesh.position.lerpVectors(p0,tp,k);s.mesh.quaternion.slerpQuaternions(q0,tq,k);s.mesh.scale.setScalar(lerp(s0,VS,k));},
     ()=>{vase.attach(s.mesh);s.mesh.position.copy(s.c);s.mesh.quaternion.identity();s.mesh.scale.setScalar(1);
       const pts=s.edge.map(v=>v.clone().sub(s.c));s.seam=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),160,.012,5,true),goldM);s.mesh.add(s.seam);
       s.seam.scale.setScalar(.001);tween(.5,k=>s.seam.scale.setScalar(Math.max(.001,k)));
@@ -596,10 +596,10 @@ cv.addEventListener('pointermove',e=>{const px=ptr.x,py=ptr.y;setNdc(e);
     const tp=new THREE.Vector3();targetOf(drag,tp);const sp=screenOf(tp),d=Math.hypot(sp.x-ptr.x,sp.y-ptr.y),lim=Math.max(50,Math.min(innerWidth,innerHeight)*.08);near=facing(drag)&&d<lim;}
   else if(rotating){const dx=e.clientX-lastX;lastX=e.clientX;rotVel=dx*.009;vase.rotation.y+=rotVel;}});
 function up(){if(drag){const s=drag;drag=null;cv.classList.remove('drag');
-    if(near){select(null);snap(s);}else{if(dragDist<8){select(s===sel?null:s);if(sel){say('Ausgewählt! Tipp jetzt auf die Vase, wenn die Stelle vorne ist.',3500);}}const vc=screenOf(new THREE.Vector3(0,vaseY+H/2,0));if(dragDist>40&&Math.hypot(vc.x-ptr.x,vc.y-ptr.y)<Math.min(innerWidth,innerHeight)*.28){misses++;buzz();pop(s.base?'Unten in den Fuß!':(facing(s)?'Noch nicht!':'Dreh die Vase!'),ptr.x,ptr.y-30,'meh');}
+    if(near){select(null);snap(s);}else{if(dragDist<8){select(s===sel?null:s);if(sel){say('Ausgewählt! Tipp jetzt auf die Vase, wenn die Stelle vorne ist.',3500);}}const vc=screenOf(new THREE.Vector3(0,vaseY+H*VS/2,0));if(dragDist>40&&Math.hypot(vc.x-ptr.x,vc.y-ptr.y)<Math.min(innerWidth,innerHeight)*.28){misses++;buzz();pop(s.base?'Unten in den Fuß!':(facing(s)?'Noch nicht!':'Dreh die Vase!'),ptr.x,ptr.y-30,'meh');}
       const p0=s.mesh.position.clone(),q0=s.mesh.quaternion.clone(),q1=new THREE.Quaternion().setFromEuler(s.tilt),s0=s.mesh.scale.x;
       tween(.45,k=>{s.mesh.position.lerpVectors(p0,s.slot,k);s.mesh.quaternion.slerpQuaternions(q0,q1,k);s.mesh.scale.setScalar(lerp(s0,trayScale,k));});}near=false;}
-  if(rotating&&sel&&Math.hypot(ptr.x-downX,ptr.y-downY)<8){const vc=screenOf(new THREE.Vector3(0,vaseY+H/2,0));if(Math.hypot(vc.x-ptr.x,vc.y-ptr.y)<Math.min(innerWidth,innerHeight)*.3)tryPlace(sel);}
+  if(rotating&&sel&&Math.hypot(ptr.x-downX,ptr.y-downY)<8){const vc=screenOf(new THREE.Vector3(0,vaseY+H*VS/2,0));if(Math.hypot(vc.x-ptr.x,vc.y-ptr.y)<Math.min(innerWidth,innerHeight)*.3)tryPlace(sel);}
   rotating=false;}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
@@ -611,14 +611,14 @@ function frame(){const dt=Math.min(.05,clk.getDelta()),et=clk.elapsedTime;runTwe
     if(!rotating&&!drag){vase.rotation.y+=rotVel;rotVel*=.92;}
     for(const s of shards){if(s.placed)continue;
       if(s===sel&&s!==drag&&!s.home){s.mesh.scale.setScalar(trayScale*(A.reduced()?1.14:1.12+.05*Math.sin(et*5)));continue;}
-      if(s===drag){s.mesh.quaternion.slerp(dragQ(s),.18);s.mesh.scale.setScalar(lerp(s.mesh.scale.x,near?1.08:1,.2));}
+      if(s===drag){s.mesh.quaternion.slerp(dragQ(s),.18);s.mesh.scale.setScalar(lerp(s.mesh.scale.x,(near?1.08:1)*VS,.2));}
       else if(s.home){s.mesh.position.lerp(s.slot,.15);s.mesh.scale.setScalar(lerp(s.mesh.scale.x,trayScale,.15));if(s.mesh.position.distanceTo(s.slot)<.01)s.home=false;}
       else s.mesh.position.y+=Math.sin(et*1.6+(s.base?7:s.phi*3))*.001;}
     mats[0].emissiveIntensity=lerp(mats[0].emissiveIntensity,0,.2);}
   if((state==='film'||state==='done')&&!A.isPaused()){fT+=dt;
     if(!locked){if(A.reduced())fT=Math.max(fT,2.61);spin=Math.min(2.6,spin+dt*1.6);vase.rotation.y+=spin*dt;if(fT>2.6){locked=true;const a=((-vase.rotation.y)%TAU+TAU)%TAU;fk=Math.round(a/(TAU/NF)-.5);tick=0;}}
-    else{tick+=dt;const fs=A.reduced()?1:1/9;if(tick>=fs){tick-=fs;fk=(fk+1)%NF;vase.rotation.y=-((fk+.5)/NF)*TAU;flash=A.reduced()?0:1;}
-      if(state==='film'){const c=Math.floor((fT-2.8)/(3.4*A.capFactor()));if(c!==capI&&c>=0&&c<=L.cap.length){capI=c;if(c<L.cap.length)setCap(L.cap[c]);else{setCap('');showCard();}}}}
+    else{tick+=dt;const fs=A.reduced()?1:1/6;if(tick>=fs){tick-=fs;fk=(fk+1)%NF;vase.rotation.y=-((fk+.5)/NF)*TAU;flash=A.reduced()?0:1;}
+      if(state==='film'){const c=Math.floor((fT-2.8)/(4.4*A.capFactor()));if(c!==capI&&c>=0&&c<=L.cap.length){capI=c;if(c<L.cap.length)setCap(L.cap[c]);else{setCap('');showCard();}}}}
     flash*=Math.exp(-dt*16);mats[0].emissiveIntensity=flash*.28;mats[1].emissiveIntensity=flash*.15;goldM.emissiveIntensity=.3+flash*.8;}
   camPos.lerp(camT,.06);camLook.lerp(lookT,.06);cam.position.copy(camPos);cam.lookAt(camLook);rd.render(sc,cam);requestAnimationFrame(frame);}
 addEventListener('resize',()=>{setSize();layout(false);});

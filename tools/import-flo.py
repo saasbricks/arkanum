@@ -120,6 +120,23 @@ def puzzle(h):
     h = rep(h, "for(const s of shards){if(s.placed)continue;\n",
             "for(const s of shards){if(s.placed)continue;\n      if(s===sel&&s!==drag&&!s.home){s.mesh.scale.setScalar(trayScale*(A.reduced()?1.14:1.12+.05*Math.sin(et*5)));continue;}\n")
     h = rep(h, "loadLevel(0);camMode('play',true);menu();frame();", PUZZLE_A11Y + "loadLevel(0);camMode('play',true);menu();frame();")
+
+    # --- Anpassungen nach Test auf dem Smartphone (02.12.2026, mit Flo abstimmen) ---
+    # Hochformat: Vase und Sockel verkleinern (VS), damit die Scherben größer werden und der Sockel sie nicht verdeckt
+    h = rep(h, "let L,R,mats,baseMat,shards=[],ghost=null,", "const PT=.12,PY=.55,PTOP=1.35,PBOT=1.0;let VS=1,L,R,mats,baseMat,shards=[],ghost=null,")
+    h = rep(h, "if(!isPortrait){hh=Math.max(3.35,5.5/a);hw=hh*a;vaseY=-H/2-.2;", "if(!isPortrait){VS=1;hh=Math.max(3.35,5.5/a);hw=hh*a;vaseY=-H/2-.2;")
+    h = rep(h, "else{hw=2.45;hh=hw/a;vaseY=hh-1.25-H;rects.push([-hw+.3,hw-.3,-hh+1.4,vaseY-.35]);}",
+            "else{hw=2.45;hh=hw/a;VS=a<.8?.7:.82;vaseY=hh-PTOP-H*VS;rects.push([-hw+.15,hw-.15,-hh+PBOT,vaseY-.75*VS]);}")
+    h = rep(h, "dist=hh/th;vase.position.y=vaseY;stand.position.y=vaseY;", "dist=hh/th;vase.position.y=vaseY;stand.position.y=vaseY;vase.scale.setScalar(VS);stand.scale.setScalar(VS);")
+    h = rep(h, "s.mesh.scale.setScalar(lerp(s0,1,k));},", "s.mesh.scale.setScalar(lerp(s0,VS,k));},")
+    h = rep(h, "s.mesh.scale.setScalar(lerp(s.mesh.scale.x,near?1.08:1,.2));", "s.mesh.scale.setScalar(lerp(s.mesh.scale.x,(near?1.08:1)*VS,.2));")
+    h = rep(h, "const by=vaseY+CARTV*H,hh=isPortrait?1.55/cam.aspect:2.05;", "const by=vaseY+CARTV*H*VS,hh=(isPortrait?1.55/cam.aspect:2.05)*VS;")
+    h = rep(h, "new THREE.Vector3(0,vaseY+H/2,0)", "new THREE.Vector3(0,vaseY+H*VS/2,0)", count=2)
+    # Kamera leicht von oben (wirkt räumlicher, man sieht in die Vasenöffnung); hoch ~11°, quer ~6°
+    h = rep(h, "else{camT.set(0,0,dist);lookT.set(0,0,0);}", "else{const tl=isPortrait?PT:.1,ly=isPortrait?PY:-.1;camT.set(0,ly+Math.sin(tl)*dist,Math.cos(tl)*dist);lookT.set(0,ly,0);}")
+    # Film: ruhigeres Daumenkino (6 statt 9 Bilder/s) und mehr Lesezeit je Untertitel (4,4 statt 3,4 s)
+    h = rep(h, "const fs=A.reduced()?1:1/9;", "const fs=A.reduced()?1:1/6;")
+    h = rep(h, "/(3.4*A.capFactor())", "/(4.4*A.capFactor())")
     return h
 
 
