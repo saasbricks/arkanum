@@ -12,7 +12,7 @@ Technik, Barrierefreiheit, Datenschutz und Hosting: **[SaaS Bricks](https://saas
 
 ## Worum es geht
 
-ARKANUM ist ein Demonstrator. Die SaaS Bricks Consulting GmbH und floke.studio haben ihn als Arbeitsprobe für ihr Angebot im öffentlichen Vergabeverfahren „App-Entwicklung klasseSachsen (AT)“ der Staatlichen Schlösser, Burgen und Gärten Sachsen gGmbH gebaut ([Bekanntmachung auf evergabe.de](https://www.evergabe.de/unterlagen/01a177d8-f987-4044-9320-05817abe0104)).
+ARKANUM ist ein Demonstrator. Die SaaS Bricks Consulting GmbH und floke.studio haben ihn als Arbeitsprobe für ihr Angebot im öffentlichen Vergabeverfahren „App-Entwicklung klasseSachsen (AT)“ der Staatlichen Schlösser, Burgen und Gärten Sachsen gGmbH gebaut.
 
 ARKANUM ist unabhängig entstanden. Die Auftraggeberin hat den Demonstrator weder beauftragt noch geprüft oder freigegeben.
 
