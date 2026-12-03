@@ -109,7 +109,7 @@ section>.wrap>h2{font-size:clamp(40px,6vw,64px);line-height:.9;margin:0 0 14px}
 /* Logo-Bühnen (bewegte Logos) */
 .stage{height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .stage.floke{background:#fcfcfc}
-.stage.floke video{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
+.stage.floke video{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply;filter:brightness(1.035);-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 72%,transparent 100%)}
 .stage.sb{background:#0d0d0d}
 .stage.sb svg{height:100%;width:auto;display:block}
 .brandbar{display:flex;justify-content:flex-end;margin-top:12px}
@@ -129,6 +129,7 @@ html.js #team:not(.play) .anim,#team.paused .anim{animation-play-state:paused}
 #team.still .anim{animation:none}
 @media (prefers-reduced-motion:reduce){#team .anim{animation:none}}
 .team p{margin:0 0 10px;font-size:15.5px;color:#2c2a26}
+.team .meta{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 12px;padding:0}
 .team .role{font-size:14px;font-weight:600;background:var(--bg2);border-radius:10px;padding:8px 12px;margin:0 0 12px}
 
 /* Fuß */
@@ -322,7 +323,8 @@ footer .fine{font-size:13px;color:var(--mut);max-width:90ch;margin:0}
           </div>
           <div class="body">
             <h3>SaaS Bricks</h3>
-            <p>Die SaaS Bricks Consulting GmbH entwickelt und betreibt Webanwendungen und Cloud-Plattformen, von der Architektur bis zum laufenden Betrieb. Das Team arbeitet aus Berlin und Hessen und betreibt mit Semplates ein eigenes SaaS-Produkt.</p>
+            <p>Die SaaS Bricks Consulting GmbH entwickelt und betreibt Webanwendungen und Cloud-Plattformen, von der Architektur bis zum laufenden Betrieb. Unsere Software läuft über Jahre: Den Werkzeugkonfigurator Dritoc der Bauer AG warten und erweitern wir seit 2022, die Plattformen der Riskeeper AG entwickeln und betreiben wir seit 2023. Unser eigenes Produkt Semplates nutzen über 500 Organisationen.</p>
+            <ul class="meta" aria-label="SaaS Bricks in Zahlen"><li class="chip">20+ Projekte</li><li class="chip">10+ Jahre Erfahrung</li><li class="chip">500+ Organisationen (Semplates)</li></ul>
             <p class="role">Bei ARKANUM: Technik, Barrierefreiheit, Datenschutz, Hosting</p>
             <a href="https://saasbricks.de">saasbricks.de</a>
           </div>
