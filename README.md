@@ -34,7 +34,7 @@ faelscherjagd/index.html    Spiel 2
 shared/a11y.js, a11y.css    gemeinsame Barrierefreiheits-Schicht (Ansagen, Dialoge, Einstellungen)
 vendor/three/               three.js 0.169.0, unverändert aus dem npm-Paket
 fonts/                      selbst gehostete Schriften (woff2) + Lizenzen
-assets/                     Favicon, Vorschaubilder
+assets/                     Favicon, Vorschaubilder, Logo-Animation floke.studio (assets/brand/)
 docs/ACCESSIBILITY.md       Prüfbericht Barrierefreiheit
 tools/import-flo.py         übernimmt neue Spielversionen von floke.studio in diese Struktur
 AGENTS.md                   Arbeitsregeln für dieses Repository
@@ -84,6 +84,11 @@ Der Code von ARKANUM steht unter der [European Union Public Licence 1.2](LICENSE
 | [Inter](https://github.com/rsms/inter) (über Fontsource) | SIL Open Font License 1.1 | [fonts/OFL-Inter.txt](fonts/OFL-Inter.txt) |
 | [Rubik](https://github.com/googlefonts/rubik) (über Fontsource) | SIL Open Font License 1.1 | [fonts/OFL-Rubik.txt](fonts/OFL-Rubik.txt) |
 | [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) (über Fontsource) | SIL Open Font License 1.1 | [fonts/OFL-CormorantGaramond.txt](fonts/OFL-CormorantGaramond.txt) |
+| [Orbitron](https://github.com/theleagueof/orbitron) (über Fontsource, nur Schriftzug SaaS Bricks) | SIL Open Font License 1.1 | [fonts/OFL-Orbitron.txt](fonts/OFL-Orbitron.txt) |
+
+### Logos
+
+Die Logos und Logo-Animationen von floke.studio (`assets/brand/floke-logo.*`) und SaaS Bricks (Landing Page) sind Marken ihrer Inhaber und **nicht** Teil der EUPL-Lizenz. Sie dürfen nicht ohne Erlaubnis weiterverwendet werden.
 
 ### Marken
 
