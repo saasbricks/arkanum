@@ -8,7 +8,8 @@
 <meta name="description" content="ARKANUM: zwei Browser-Minigames zur Geschichte des Meißner Porzellans für Kinder von 10 bis 13 Jahren. Ein Demonstrator von floke.studio und SaaS Bricks – barrierearm, ohne Tracking, Open Source.">
 <meta name="theme-color" content="#e8e6e1">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');try{var s=JSON.parse(localStorage.getItem('ark1-settings')||'{}'),c=document.documentElement.classList;s.contrast&&c.add('hc');(s.font==125||s.font==150)&&c.add('fs'+s.font);s.motion&&c.add('rm')}catch(e){}</script>
+<link rel="stylesheet" href="shared/a11y.css">
 <link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,7 +26,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;bac
 a{color:inherit;text-underline-offset:3px}
 a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
-.disp,h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;margin:0}
+.disp,h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:68%;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;margin:0;overflow-wrap:break-word;hyphens:auto}
 .wrap{width:min(1120px,100% - 32px);margin:0 auto}
 .skip{position:absolute;left:16px;top:-60px;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;z-index:10;text-decoration:none;font-weight:600}
 .skip:focus{top:12px}
@@ -133,6 +134,16 @@ html.js #team:not(.play) .anim,#team.paused .anim{animation-play-state:paused}
 .team .role{font-size:14px;font-weight:600;background:var(--bg2);border-radius:10px;padding:8px 12px;margin:0 0 12px}
 
 /* Fuß */
+/* Darstellung aus den Spiel-Einstellungen (ark1-settings) */
+html.fs125 body{zoom:1.25}html.fs150 body{zoom:1.5}
+/* Der Riesen-Schriftzug bleibt optisch gleich groß, sonst passt er auf dem Handy nicht mehr in die Breite */
+html.fs125 .hero h1{font-size:clamp(51px,8.8vw,118px)}html.fs150 .hero h1{font-size:clamp(42px,7.3vw,99px)}
+html.hc{--mut:#2f2c27;--line:#4a463f}
+html.hc :is(.c1,.c2,.c3,.c4,.c5,.c6,.intro,.hero p,.game p,.ctx p,.show p,.show ul,.team p,footer,.fine,.facts b,.score span){color:#121212!important}
+html.hc :is(.card,.show article,.chip,.score){box-shadow:0 0 0 2px #121212!important}
+html.rm #team .anim{animation:none}
+.game .body{position:relative}
+.game .body .tts{top:18px;right:18px}
 footer{padding:40px 0 48px;font-size:14.5px;color:#3d3a35}
 footer .wrap{display:grid;gap:14px}
 footer ul{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0}
@@ -347,6 +358,13 @@ footer .fine{font-size:13px;color:var(--mut);max-width:90ch;margin:0}
     <p class="fine">© 2026 floke.studio und SaaS Bricks Consulting GmbH. Diese Seite setzt keine Cookies und lädt nichts von Drittanbietern. Die Kobaltkönigin und der Diebstahl in Spiel 2 sind ausgedacht. Die Merkmale der Marken entsprechen der Porzellangeschichte.</p>
   </div>
 </footer>
+<script type="module">
+import { initSpeech } from './shared/a11y.js';
+initSpeech({ speak: [
+  { sel: '.hero > div:first-child', label: 'Vorlesen: Worum es geht', into: '.cta', withText: true, textSel: '.lead, .lead + p' },
+  { sel: '.game .body', labelSel: 'h3', textSel: 'h3, p' },
+] });
+</script>
 <script>
 /* Bewegte Logos: laufen nur im sichtbaren Bereich, lassen sich anhalten, ruhen bei „Bewegung reduzieren“ */
 (function(){var sec=document.getElementById('team'),v=sec.querySelector('video'),btn=document.getElementById('animToggle'),inView=false;

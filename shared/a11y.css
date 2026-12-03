@@ -39,3 +39,60 @@ a:focus-visible,input:focus-visible,select:focus-visible,.abc button:focus-visib
 @media (prefers-reduced-motion:reduce){#card,#card.on{transition:none}}
 html.rm .pop,html.rm .stars.big svg,html.rm .stamp{animation:none!important}
 html.rm #cap,html.rm .guide,html.rm #card,html.rm .bar i{transition:none!important}
+
+/* ===== Vorlesen ===== */
+.tts{position:absolute;top:12px;right:12px;z-index:2;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:var(--ink,#121212);background:var(--card,#fbfaf7);box-shadow:inset 0 0 0 1px var(--line,#d8d4cc),0 2px 8px rgba(30,25,15,.08);padding:0}
+.tts svg{width:22px;height:22px}
+.tts:hover{background:#fff}
+.tts:focus-visible{outline:2px solid var(--ink,#121212);outline-offset:3px}
+.tts[aria-pressed="true"]{background:var(--ink,#121212);color:#fff}
+.tts.tts-text{position:static;width:auto;height:auto;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line,#d8d4cc)}
+.tts.tts-text[aria-pressed="true"]{background:var(--ink,#121212);color:#fff}
+.tts-hidden{display:none!important}
+/* Überschriften laufen nicht unter den Vorlese-Knopf */
+:is(.panel,.game .body):has(> .tts) :is(h1,h2,h3,.stamp){max-width:calc(100% - 52px)}
+:is(.panel,.game .body):has(> .tts) > .kick:first-of-type{padding-right:52px}
+html.no-tts .tts{display:none!important}
+.guide .bub{position:relative;padding-right:58px}
+.guide .tts{pointer-events:auto;top:50%;transform:translateY(-50%);right:8px;width:40px;height:40px}
+.guide.off .tts{visibility:hidden}
+html.no-tts .guide .bub{padding-right:14px}
+
+/* ===== Einstellungen ===== */
+.optset{border:0;display:block;margin:8px 0}
+.optset legend{padding:0;margin-bottom:8px;float:left;width:100%}
+.optrow{display:flex;flex-wrap:wrap;gap:8px;clear:both}
+.optrow label{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line,#d8d4cc);font-weight:500}
+.optrow input{width:20px;height:20px;margin:0;accent-color:#121212}
+.opthint{background:var(--bg2,#f1efeb);border-radius:12px;padding:10px 12px;margin:8px 0!important;color:#2c2a26!important}
+
+/* ===== Schriftgröße (nur Textebenen; 3D-Szene und per JS positionierte Elemente bleiben) ===== */
+/* zoom nur auf Inhalte fest positionierter Ebenen – sonst verschiebt sich die Position mit */
+html.fs125 :is(.ov .panel,#card .panel,.guide .bub,.guide .av,#akte .panel){zoom:1.25}
+html.fs150 :is(.ov .panel,#card .panel,.guide .bub,.guide .av,#akte .panel){zoom:1.5}
+html.fs125 #cap{font-size:clamp(19px,2.5vw,23px)}html.fs150 #cap{font-size:clamp(23px,3vw,28px)}
+html.fs125 #kbdHint{font-size:17px}html.fs150 #kbdHint{font-size:20px}
+@media (min-width:641px){html.fs125 .hud .chip{zoom:1.15}html.fs150 .hud .chip{zoom:1.25}}
+html:is(.fs125,.fs150) #card{max-height:calc(100dvh - 90px);overflow:auto;border-radius:20px}
+html:is(.fs125,.fs150) #akte .panel{max-height:calc(42dvh);overflow:auto}
+@media (max-width:640px){
+  html:is(.fs125,.fs150) #akte .panel{max-height:30dvh}
+  html:is(.fs125,.fs150) .guide .bub{max-height:34dvh;overflow:auto}
+}
+
+/* ===== Hoher Kontrast (Text mindestens 7:1) ===== */
+html.hc{--mut:#2f2c27;--line:#4a463f}
+html.hc .ov{background:rgba(232,230,225,.97);backdrop-filter:none}
+html.hc :is(.panel,.bub,#akte .panel,#cap,.chip,.tts){box-shadow:0 0 0 2px #121212!important}
+html.hc :is(.panel p,.small,.kick,.tab,.st span,.st b,.feat li,.feat li b,.bub,.bub b,.chip .b,.how div,.steps div,.lvt small,.opt span span,.clue span,.legal,.kbdinfo,.know b,#akte .how,.note,.cnt){color:#121212!important}
+html.hc :is(.how b,.steps b,.word i){color:#121212!important}
+html.hc [style*="#b23c12"],html.hc [style*="color:var(--org)"]{color:#121212!important;text-decoration:underline}
+html.hc a{text-decoration:underline}
+html.hc :focus-visible{outline:3px solid #121212!important;outline-offset:3px}
+html.hc .btn.alt,html.hc .opts button,html.hc .optrow label,html.hc .lvt{box-shadow:inset 0 0 0 2px #121212!important}
+html.hc :is(.lvt.lock,.st.lock){opacity:1}
+html.hc .st.lock img{filter:grayscale(1)}
+html.hc .stars path[fill="#8f897d"]{fill:#55514b}
+html.hc .stamp.no{background:#121212;color:#fff}
+html.hc .bar{background:#8f897d}
+html.hc .word i.lost{box-shadow:inset 0 0 0 2px #121212}

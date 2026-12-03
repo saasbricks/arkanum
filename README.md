@@ -31,12 +31,14 @@ Ein Doppelklick auf `index.html` reicht nicht. Die Spiele laden three.js als ES-
 index.html                  Landing Page
 scherbenpuzzle/index.html   Spiel 1
 faelscherjagd/index.html    Spiel 2
-shared/a11y.js, a11y.css    gemeinsame Barrierefreiheits-Schicht (Ansagen, Dialoge, Einstellungen)
+shared/a11y.js, a11y.css    gemeinsame Barrierefreiheits-Schicht (Ansagen, Dialoge, Vorlesen, Einstellungen)
+shared/einfach-*.js         Wörterbücher Original → Einfache Sprache je Spiel
 vendor/three/               three.js 0.169.0, unverändert aus dem npm-Paket
 fonts/                      selbst gehostete Schriften (woff2) + Lizenzen
 assets/                     Favicon, Vorschaubilder, Logo-Animation floke.studio (assets/brand/)
 docs/ACCESSIBILITY.md       Prüfbericht Barrierefreiheit
 tools/import-flo.py         übernimmt neue Spielversionen von floke.studio in diese Struktur
+tools/einfache-sprache.mjs  erzeugt die Gegenüberstellung Original ↔ Einfache Sprache zur Freigabe
 AGENTS.md                   Arbeitsregeln für dieses Repository
 ```
 
@@ -49,7 +51,15 @@ Alle Grafiken in den Spielen entstehen im Code. Es gibt keine Bilddateien für M
 - Der Spielfortschritt bleibt im Browser (`localStorage`) und verlässt das Gerät nie. Gespeichert werden:
   - `ark1-stickers` (gesammelte Sticker)
   - `ark1-stars` (Sterne je Level)
-  - `ark1-settings` (Ton, Bewegung, Untertitel-Tempo)
+  - `ark1-settings` (Einstellungen):
+    - `sound`: Töne an/aus
+    - `motion`: weniger Bewegung
+    - `slow`: langsames Spieltempo
+    - `simple`: Einfache Sprache
+    - `contrast`: hoher Kontrast
+    - `font`: Schriftgröße 100/125/150
+    - `rate`: Vorlesetempo 0,75/1/1,25
+- Vorlesen nutzt die Sprachausgabe des Geräts (Web Speech API), und zwar **nur Stimmen, die auf dem Gerät rechnen** (`localService`). Online-Stimmen wie „Google Deutsch“, die Text an Server Dritter schicken, sind ausgeschlossen. Ist keine deutsche Stimme installiert, gibt es kein Vorlesen.
 - Hosting: Amazon Web Services (AWS EMEA SARL), Daten in Frankfurt am Main (eu-central-1), Auslieferung über Amazon CloudFront.
   - Zugriffsprotokolle von CloudFront und S3 sind abgeschaltet.
   - Beim Abruf verarbeitet AWS technisch notwendig die IP-Adresse, um die Seite auszuliefern.
@@ -61,7 +71,18 @@ Stand der automatischen Prüfung (02.12.2026):
 - **Lighthouse Barrierefreiheit 100** auf allen Seiten
 - **0 axe-core-Verstöße** in 24 Spielzuständen
 
-Geprüft auf Desktop und Mobil. Die Spiele lassen sich per Antippen und per Tastatur spielen. Screenreader bekommen Ansagen und Beschreibungen. Ton, Bewegung und Untertitel-Tempo sind einstellbar, und der Film lässt sich anhalten.
+Geprüft auf Desktop und Mobil. Die Spiele lassen sich per Antippen und per Tastatur spielen. Screenreader bekommen Ansagen und Beschreibungen. Der Film lässt sich anhalten.
+
+Unter **Optionen** lässt sich in beiden Spielen einstellen:
+- Töne
+- weniger Bewegung
+- langsames Spieltempo
+- **Einfache Sprache**
+- **hoher Kontrast**
+- **Schriftgröße** (100/125/150 %)
+- **Vorlesetempo**
+
+An Spielanleitung, Steckbrief, Ermittlungsakte, Ergebnissen, Sticker-Album und den Sprechblasen gibt es einen **Vorlese-Knopf**. Er liest die gerade angezeigte Sprachfassung vor. Die Landing Page übernimmt Kontrast und Schriftgröße aus diesen Einstellungen.
 
 Was noch fehlt und wie gemessen wurde: [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)
 

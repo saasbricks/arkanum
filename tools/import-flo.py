@@ -27,6 +27,10 @@ def rep(h, old, new, count=1):
     return h.replace(old, new)
 
 
+DISP_SCRIPT = "<script>try{var s=JSON.parse(localStorage.getItem('ark1-settings')||'{}'),c=document.documentElement.classList;s.contrast&&c.add('hc');(s.font==125||s.font==150)&&c.add('fs'+s.font);s.motion&&c.add('rm')}catch(e){}</script>\n"
+# Darstellung (Kontrast, Schriftgröße, Bewegung) vor dem ersten Zeichnen anwenden, damit nichts springt
+
+
 def common(h, title_desc):
     # Importmap prüfen und umstellen
     m = re.search(r'<script type="importmap">\s*(.*?)\s*</script>', h, re.S)
@@ -42,6 +46,7 @@ def common(h, title_desc):
 
     h = re.sub(r'<link rel="preconnect" href="https://fonts\.googleapis\.com">\n<link href="https://fonts\.googleapis\.com/[^"]+" rel="stylesheet">\n',
                f'<meta name="description" content="{title_desc}">\n<meta name="theme-color" content="#e8e6e1">\n'
+               + DISP_SCRIPT +
                '<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">\n<link rel=\"preload\" href=\"../fonts/archivo-latin-wdth-normal.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel=\"preload\" href=\"../fonts/inter-latin-400-normal.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel=\"preload\" href=\"../fonts/inter-latin-600-normal.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<link rel="stylesheet" href="../fonts/fonts.css">\n', h, count=1)
     if 'googleapis' in h:
         sys.exit('Google-Fonts-Link nicht ersetzt')
@@ -71,11 +76,12 @@ var m=document.createElement('p');m.setAttribute('role','alert');m.innerHTML='<b
     h = rep(h, 'function tink(f=2400,vol=.12){try{', 'function tink(f=2400,vol=.12){if(!A.sound())return;try{')
     h = rep(h, 'function buzz(){try{', 'function buzz(){if(!A.sound())return;try{')
     h = rep(h, 'function confetti(n=150){if(reduce)return;', 'function confetti(n=150){if(A.reduced())return;')
-    h = rep(h, "function say(text,ms=6500){const g=$('guide');", "function say(text,ms=6500){A.announce(text);const g=$('guide');")
+    # Sprechblase: aria-live statt doppelter Ansage; bei langsamem Spieltempo bleibt sie länger stehen
+    h = rep(h, "function say(text,ms=6500){const g=$('guide');", "function say(text,ms=6500){ms*=A.capFactor();const g=$('guide');")
     # Sterne: Textalternative und Kontrast der leeren Sterne
     h = rep(h, "const starsHtml=(n,cls='')=>`<div class=\"stars ${cls}\">", "const starsHtml=(n,cls='')=>`<div class=\"stars ${cls}\" role=\"img\" aria-label=\"${n} von 3 Sternen\">")
     h = rep(h, "fill=\"${on?'#121212':'#d8d4cc'}\"", "fill=\"${on?'#121212':'#8f897d'}\"")
-    h = rep(h, '<div class="guide off" id="guide">', '<div class="guide off" id="guide" aria-hidden="true">')
+    h = rep(h, '<div class="guide off" id="guide">', '<div class="guide off" id="guide" aria-live="polite">')
     return h
 
 
@@ -88,6 +94,12 @@ def puzzle(h):
     h = common(h, 'Scherben-Puzzle: Setze vier zerbrochene Vasen wieder zusammen und entdecke die Geschichte des Meißner Porzellans. '
                   'Ein Minigame von floke.studio und saasbricks.')
     h = rep(h, 'href="arkanum-faelscherjagd.html"', 'href="../faelscherjagd/"')
+    h = rep(h, "import * as A from '../shared/a11y.js';\n", "import * as A from '../shared/a11y.js';\nimport EINFACH from '../shared/einfach-scherbenpuzzle.js';\n")
+    # Vorlesen abbrechen bei Levelwechsel und Menü
+    h = rep(h, "function startLevel(n){", "function startLevel(n){A.stopSpeech();")
+    h = rep(h, "function menu(){", "function menu(){A.stopSpeech();")
+    # Spieltempo: Leerlauf-Hinweis später
+    h = rep(h, "if(idleT>16){", "if(idleT>16*A.capFactor()){")
     h = rep(h, '  <div class="lv" id="lvl"></div>\n',
             '  <p class="small kbdinfo">Ohne Ziehen: Scherbe antippen, dann die Vase antippen. Mit Tastatur: <kbd>Tab</kbd> wählt eine Scherbe, '
             '<kbd>←</kbd> <kbd>→</kbd> drehen die Vase, <kbd>Enter</kbd> setzt ein.</p>\n  <div class="lv" id="lvl"></div>\n')
@@ -107,7 +119,7 @@ def puzzle(h):
     h = rep(h, "function hud(){const p=shards.filter(s=>s.placed).length;",
             "function hud(){const p=shards.filter(s=>s.placed).length;if(p&&state==='play')A.announce(`Eingesetzt. ${p} von ${shards.length} Scherben.`);srShards();")
     h = rep(h, "loadLevel(n);state='play';camMode('play');",
-            "loadLevel(n);state='play';camMode('play');A.announce(`Level ${n+1}: ${KID[n].t}. ${shards.length} Scherben.`);srShards();"
+            "loadLevel(n);state='play';camMode('play');A.announce(`Level ${n+1}: ${A.t(KID[n].t)}. ${shards.length} Scherben.`);srShards();"
             "if(A.kbd())setTimeout(()=>{const f=srList.querySelector('button');f&&f.focus();},400);")
     # Antippen statt Ziehen
     h = rep(h, "let rotating=false,lastX=0,ptr={x:0,y:0},dragDist=0;", "let rotating=false,lastX=0,ptr={x:0,y:0},dragDist=0,downX=0,downY=0;")
@@ -135,13 +147,17 @@ def puzzle(h):
     # Kamera leicht von oben (wirkt räumlicher, man sieht in die Vasenöffnung); hoch ~11°, quer ~6°
     h = rep(h, "else{camT.set(0,0,dist);lookT.set(0,0,0);}", "else{const tl=isPortrait?PT:.1,ly=isPortrait?PY:-.1;camT.set(0,ly+Math.sin(tl)*dist,Math.cos(tl)*dist);lookT.set(0,ly,0);}")
     # Film: ruhigeres Daumenkino (6 statt 9 Bilder/s) und mehr Lesezeit je Untertitel (4,4 statt 3,4 s)
-    h = rep(h, "const fs=A.reduced()?1:1/9;", "const fs=A.reduced()?1:1/6;")
+    h = rep(h, "const fs=A.reduced()?1:1/9;", "const fs=A.reduced()?1:(A.slow()?1/3:1/6);")
     h = rep(h, "/(3.4*A.capFactor())", "/(4.4*A.capFactor())")
     return h
 
 
 PUZZLE_A11Y = r"""/* ===== Barrierefreiheit (saasbricks): Antippen, Tastatur, Screenreader ===== */
-A.init({close:{album:'bAlClose'},pause:true,home:'#bHint',regions:{'.hud':'Spielleiste','#card':'Ergebnis'},hidden:['#cap','#fx']});
+A.init({close:{album:'bAlClose'},pause:true,home:'#bHint',regions:{'.hud':'Spielleiste','#card':'Ergebnis','#guide':'Hinweise von Lotte'},hidden:['#cap','#fx'],
+  simple:EINFACH,
+  speak:[{sel:'#start .panel',label:'Vorlesen: Spielanleitung'},{sel:'#card .panel',label:'Vorlesen: Ergebnis',into:'.row',withText:true},
+    {sel:'#album .panel',label:'Vorlesen: Sticker-Album'},{sel:'#fin .panel',label:'Vorlesen: Abschluss'},
+    {sel:'#guide .bub',label:'Hinweis von Lotte vorlesen',textSel:'#gT'}]});
 const srList=document.createElement('div');srList.id='srShards';srList.className='sr-only';srList.setAttribute('role','region');srList.setAttribute('aria-label','Scherben, die noch fehlen');document.body.appendChild(srList);
 let sel=null;
 const where=s=>s.base?'Boden, die runde Scherbe':(s.c.y/H>.66?'obere Reihe':s.c.y/H>.33?'mittlere Reihe':'untere Reihe');
@@ -167,6 +183,11 @@ def faelscher(h):
     h = common(h, 'Fälscher-Jagd: Prüfe Porzellanmarken mit der Lupe und entlarve die Fälschungen der Diebe. '
                   'Ein Minigame von floke.studio und saasbricks.')
     h = rep(h, 'href="arkanum-scherbenpuzzle.html"', 'href="../scherbenpuzzle/"', count=2)
+    h = rep(h, "import * as A from '../shared/a11y.js';\n", "import * as A from '../shared/a11y.js';\nimport EINFACH from '../shared/einfach-faelscherjagd.js';\n")
+    # Vorlesen abbrechen bei Spur-, Finale- und Neustart
+    h = rep(h, "function loadRound(i){", "function loadRound(i){A.stopSpeech();")
+    h = rep(h, "function loadFinal(){", "function loadFinal(){A.stopSpeech();")
+    h = rep(h, "function begin(){", "function begin(){A.stopSpeech();")
     h = rep(h, '  <div class="row"><button class="btn coral" id="bGo">',
             '  <p class="small kbdinfo">Mit Tastatur: <kbd>←</kbd> <kbd>→</kbd> drehen die Vase, <kbd>↑</kbd> <kbd>↓</kbd> kippen sie. '
             'Ist die Lupe an, bewegen die Pfeiltasten die Lupe.</p>\n  <div class="row"><button class="btn coral" id="bGo">')
@@ -182,14 +203,17 @@ def faelscher(h):
     h = rep(h, "$('tLens').onclick=()=>{setLens(!lens.on);if(lens.on){",
             "$('tLens').onclick=()=>{setLens(!lens.on);if(lens.on&&A.kbd())A.kbdHint('Pfeiltasten bewegen die Lupe');if(!lens.on)A.kbdHint(null);if(lens.on&&flipped)descr('lens');if(lens.on){")
     h = rep(h, "setLens(false);layout(false);setTimeout(()=>say(r.tip,7000),600);}",
-            "setLens(false);layout(false);A.announce(`Spur ${i+1} von ${ROUNDS.length}: ${r.t}. ${r.how} ${r.q}`);descr('front',true);setTimeout(()=>say(r.tip,7000),600);}")
+            "setLens(false);layout(false);A.announce(`Spur ${i+1} von ${ROUNDS.length}: ${A.t(r.t)}. ${A.t(r.how)} ${A.t(r.q)}`);descr('front',true);setTimeout(()=>say(r.tip,7000),600);}")
     h = rep(h, "say('Dreh alle drei um und vergleich", "descr('front',true);say('Dreh alle drei um und vergleich")
     h = rep(h, "build([{face:'blue',mark:ORIG}]);st='start';layout(true);word();frame();", FAELSCHER_A11Y + "build([{face:'blue',mark:ORIG}]);st='start';layout(true);word();frame();")
     return h
 
 
 FAELSCHER_A11Y = r"""/* ===== Barrierefreiheit (saasbricks): Tastatur, Screenreader-Beschreibungen ===== */
-A.init({close:{wanted:'bWClose',book:'bBkClose',verd:'vBack'},refocus:['vP'],home:'#tFlip',regions:{'.hud':'Spielleiste','#akte':'Ermittlungsakte','#tools':'Werkzeuge'},hidden:['#labels','#lens','#fx']});
+A.init({close:{wanted:'bWClose',book:'bBkClose',verd:'vBack'},refocus:['vP'],home:'#tFlip',regions:{'.hud':'Spielleiste','#akte':'Ermittlungsakte','#tools':'Werkzeuge','#guide':'Hinweise von Kommissarin Kobalt'},hidden:['#labels','#lens','#fx'],
+  simple:EINFACH,
+  speak:[{sel:'#start .panel',label:'Vorlesen: Spielanleitung'},{sel:'#wanted .panel',label:'Vorlesen: Steckbrief'},{sel:'#akte .panel',label:'Vorlesen: Ermittlungsakte'},
+    {sel:'#vP',label:'Vorlesen'},{sel:'#book .panel',label:'Vorlesen: Detektiv-Handbuch'},{sel:'#guide .bub',label:'Hinweis von Kommissarin Kobalt vorlesen',textSel:'#gT'}]});
 const srDesc=document.createElement('p');srDesc.className='sr-only';srDesc.id='srDesc';$('akte').querySelector('.panel').appendChild(srDesc);
 function markText(m){if(!m||m.type==='none')return 'Keine Marke.';const p=[];
   if(m.type==='swords')p.push('gekreuzte Schwerter');else if(m.type==='L')p.push('zwei gekreuzte L mit drei Punkten darunter');else if(m.type==='ar')p.push('verschlungenes Monogramm AR');

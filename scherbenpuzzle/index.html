@@ -9,6 +9,7 @@
 <title>Arkanum: Scherben-Puzzle</title>
 <meta name="description" content="Scherben-Puzzle: Setze vier zerbrochene Vasen wieder zusammen und entdecke die Geschichte des Meißner Porzellans. Ein Minigame von floke.studio und saasbricks.">
 <meta name="theme-color" content="#e8e6e1">
+<script>try{var s=JSON.parse(localStorage.getItem('ark1-settings')||'{}'),c=document.documentElement.classList;s.contrast&&c.add('hc');(s.font==125||s.font==150)&&c.add('fs'+s.font);s.motion&&c.add('rm')}catch(e){}</script>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -140,7 +141,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;bac
   <button class="btn alt" id="bAlbum" title="Sticker-Album"></button>
   <button class="btn alt" id="bMenu" title="Level-Auswahl"></button>
 </div>
-<div class="guide off" id="guide" aria-hidden="true"><div class="av" id="gAv"></div><div class="bub"><b>Lotte, Malerlehrling</b><span id="gT"></span></div></div>
+<div class="guide off" id="guide" aria-live="polite"><div class="av" id="gAv"></div><div class="bub"><b>Lotte, Malerlehrling</b><span id="gT"></span></div></div>
 <div id="cap"></div>
 
 <div id="card"><div class="panel">
@@ -186,6 +187,7 @@ var m=document.createElement('p');m.setAttribute('role','alert');m.innerHTML='<b
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import * as A from '../shared/a11y.js';
+import EINFACH from '../shared/einfach-scherbenpuzzle.js';
 // Schriften, die auf Canvas gezeichnet werden, vorher laden
 await Promise.all(['700 72px Rubik','italic 700 40px "Cormorant Garamond"','600 15px Inter','800 20px Archivo'].map(f=>document.fonts.load(f))).catch(()=>{});
 {
@@ -462,7 +464,7 @@ function fxStep(){if(!parts.length)return;fxc.clearRect(0,0,fx.width,fx.height);
   parts.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l-=.006;fxc.save();fxc.globalAlpha=Math.max(0,p.l);fxc.translate(p.x,p.y);fxc.rotate(p.r);fxc.fillStyle=p.c;fxc.fillRect(-p.w/2,-p.h/2,p.w,p.h);fxc.restore();});
   parts=parts.filter(p=>p.l>0&&p.y<fx.height+40);if(!parts.length)fxc.clearRect(0,0,fx.width,fx.height);}
 let guideT=0;
-function say(text,ms=6500){A.announce(text);const g=$('guide');if(!g)return;$('gT').textContent=text;g.classList.remove('off');clearTimeout(guideT);if(ms)guideT=setTimeout(()=>g.classList.add('off'),ms);}
+function say(text,ms=6500){ms*=A.capFactor();const g=$('guide');if(!g)return;$('gT').textContent=text;g.classList.remove('off');clearTimeout(guideT);if(ms)guideT=setTimeout(()=>g.classList.add('off'),ms);}
 function hush(){const g=$('guide');g&&g.classList.add('off');clearTimeout(guideT);}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 function stickerGrid(have,all){return NB.map(n=>{const ok=all||have.has(n.id);return `<div class="st${ok?'':' lock'}"><img alt="" src="${markImg(ok?n.m:{type:'q'})}"><b>${ok?esc(n.t):'???'}</b><span>${ok?esc(n.x):'Noch nicht gefunden.'}</span>${all&&have.has(n.id)?'<em>aus Spiel 1</em>':''}</div>`;}).join('');}
@@ -560,14 +562,14 @@ function showCard(){const st=starsFor();best[lvl]=Math.max(best[lvl]||0,st);stor
   $('bNext').textContent=lvl<LV.length-1?'Nächstes Level':'Fertig!';const c=$('card');c.classList.add('on');state='done';A.reveal($('cT'));
   requestAnimationFrame(()=>document.documentElement.style.setProperty('--cardh',(c.offsetHeight+8)+'px'));}
 function hideCard(){A.pausable(false);$('card').classList.remove('on');document.documentElement.style.setProperty('--cardh','0px');}
-function startLevel(n){$('start').classList.add('hide');$('fin').classList.add('hide');hideCard();setCap('');loadLevel(n);state='play';camMode('play');A.announce(`Level ${n+1}: ${KID[n].t}. ${shards.length} Scherben.`);srShards();if(A.kbd())setTimeout(()=>{const f=srList.querySelector('button');f&&f.focus();},400);tink(2200,.08);setTimeout(()=>say(KID[n].tip,lvl===0?9000:6500),500);}
+function startLevel(n){A.stopSpeech();$('start').classList.add('hide');$('fin').classList.add('hide');hideCard();setCap('');loadLevel(n);state='play';camMode('play');A.announce(`Level ${n+1}: ${A.t(KID[n].t)}. ${shards.length} Scherben.`);srShards();if(A.kbd())setTimeout(()=>{const f=srList.querySelector('button');f&&f.focus();},400);tink(2200,.08);setTimeout(()=>say(KID[n].tip,lvl===0?9000:6500),500);}
 function nextLevel(){hideCard();setCap('');if(lvl<LV.length-1)startLevel(lvl+1);else finish();}
 function finish(){state='menu';const tot=best.reduce((a,b)=>a+(b||0),0);$('fS').innerHTML=starsHtml(tot>=11?3:tot>=8?2:1,'big');$('fX').textContent=`Du hast ${tot} von 12 Sternen und ${have.size} von ${NB.length} Stickern gesammelt.`;$('fin').classList.remove('hide');}
 const unlockedUpTo=()=>demo?LV.length-1:Math.min(LV.length-1,best.findIndex(b=>!b)<0?LV.length-1:best.findIndex(b=>!b));
 function vaseSvg(P){const Rv=profile(P),pts=[];for(let k=0;k<=24;k++){const v=k/24;pts.push([Rv(v),v]);}const X=r=>27+r*22,Y=v=>60-v*54;
   const d='M'+pts.map(([r,v])=>`${X(r).toFixed(1)},${Y(v).toFixed(1)}`).join('L')+'L'+pts.slice().reverse().map(([r,v])=>`${X(-r).toFixed(1)},${Y(v).toFixed(1)}`).join('L')+'Z';
   return `<svg class="v" viewBox="0 0 54 64"><path d="${d}" fill="#fff" stroke="#121212" stroke-width="2" stroke-linejoin="round"/><path d="M${X(-.9)},${Y(.46)}H${X(.9)}" stroke="#1b3a8f" stroke-width="3"/><path d="M${X(-.5)},${Y(.82)}H${X(.5)}" stroke="#1b3a8f" stroke-width="2"/></svg>`;}
-function menu(){state='menu';hideCard();setCap('');hush();const up=unlockedUpTo();
+function menu(){A.stopSpeech();state='menu';hideCard();setCap('');hush();const up=unlockedUpTo();
   $('lvl').innerHTML=LV.map((l,i)=>{const lock=i>up;return `<button class="lvt${lock?' lock':''}" data-l="${i}" ${lock?'disabled':''}>${vaseSvg(l.prof)}<b>Level ${i+1}</b><small>${esc(KID[i].t)}</small>${lock?'<small>gesperrt</small>':starsHtml(best[i]||0)}</button>`;}).join('');
   $('lvl').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>startLevel(+b.dataset.l));
   $('stInfo').textContent=`${best.reduce((a,b)=>a+(b||0),0)} von 12 Sternen · ${have.size} von ${NB.length} Stickern`;
@@ -607,7 +609,7 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const clk=new THREE.Clock();
 function frame(){const dt=Math.min(.05,clk.getDelta()),et=clk.elapsedTime;runTweens(dt);fxStep();
   if(state==='menu'&&!A.reduced()){vase.rotation.y+=dt*.3;}
-  if(state==='play'){idleT+=dt;if(idleT>16){idleT=0;say('Hängst du fest? Drück auf „Tipp“!',4500);}
+  if(state==='play'){idleT+=dt;if(idleT>16*A.capFactor()){idleT=0;say('Hängst du fest? Drück auf „Tipp“!',4500);}
     if(!rotating&&!drag){vase.rotation.y+=rotVel;rotVel*=.92;}
     for(const s of shards){if(s.placed)continue;
       if(s===sel&&s!==drag&&!s.home){s.mesh.scale.setScalar(trayScale*(A.reduced()?1.14:1.12+.05*Math.sin(et*5)));continue;}
@@ -617,13 +619,17 @@ function frame(){const dt=Math.min(.05,clk.getDelta()),et=clk.elapsedTime;runTwe
     mats[0].emissiveIntensity=lerp(mats[0].emissiveIntensity,0,.2);}
   if((state==='film'||state==='done')&&!A.isPaused()){fT+=dt;
     if(!locked){if(A.reduced())fT=Math.max(fT,2.61);spin=Math.min(2.6,spin+dt*1.6);vase.rotation.y+=spin*dt;if(fT>2.6){locked=true;const a=((-vase.rotation.y)%TAU+TAU)%TAU;fk=Math.round(a/(TAU/NF)-.5);tick=0;}}
-    else{tick+=dt;const fs=A.reduced()?1:1/6;if(tick>=fs){tick-=fs;fk=(fk+1)%NF;vase.rotation.y=-((fk+.5)/NF)*TAU;flash=A.reduced()?0:1;}
+    else{tick+=dt;const fs=A.reduced()?1:(A.slow()?1/3:1/6);if(tick>=fs){tick-=fs;fk=(fk+1)%NF;vase.rotation.y=-((fk+.5)/NF)*TAU;flash=A.reduced()?0:1;}
       if(state==='film'){const c=Math.floor((fT-2.8)/(4.4*A.capFactor()));if(c!==capI&&c>=0&&c<=L.cap.length){capI=c;if(c<L.cap.length)setCap(L.cap[c]);else{setCap('');showCard();}}}}
     flash*=Math.exp(-dt*16);mats[0].emissiveIntensity=flash*.28;mats[1].emissiveIntensity=flash*.15;goldM.emissiveIntensity=.3+flash*.8;}
   camPos.lerp(camT,.06);camLook.lerp(lookT,.06);cam.position.copy(camPos);cam.lookAt(camLook);rd.render(sc,cam);requestAnimationFrame(frame);}
 addEventListener('resize',()=>{setSize();layout(false);});
 /* ===== Barrierefreiheit (saasbricks): Antippen, Tastatur, Screenreader ===== */
-A.init({close:{album:'bAlClose'},pause:true,home:'#bHint',regions:{'.hud':'Spielleiste','#card':'Ergebnis'},hidden:['#cap','#fx']});
+A.init({close:{album:'bAlClose'},pause:true,home:'#bHint',regions:{'.hud':'Spielleiste','#card':'Ergebnis','#guide':'Hinweise von Lotte'},hidden:['#cap','#fx'],
+  simple:EINFACH,
+  speak:[{sel:'#start .panel',label:'Vorlesen: Spielanleitung'},{sel:'#card .panel',label:'Vorlesen: Ergebnis',into:'.row',withText:true},
+    {sel:'#album .panel',label:'Vorlesen: Sticker-Album'},{sel:'#fin .panel',label:'Vorlesen: Abschluss'},
+    {sel:'#guide .bub',label:'Hinweis von Lotte vorlesen',textSel:'#gT'}]});
 const srList=document.createElement('div');srList.id='srShards';srList.className='sr-only';srList.setAttribute('role','region');srList.setAttribute('aria-label','Scherben, die noch fehlen');document.body.appendChild(srList);
 let sel=null;
 const where=s=>s.base?'Boden, die runde Scherbe':(s.c.y/H>.66?'obere Reihe':s.c.y/H>.33?'mittlere Reihe':'untere Reihe');

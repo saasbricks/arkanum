@@ -9,6 +9,7 @@
 <title>Arkanum: Fälscher-Jagd</title>
 <meta name="description" content="Fälscher-Jagd: Prüfe Porzellanmarken mit der Lupe und entlarve die Fälschungen der Diebe. Ein Minigame von floke.studio und saasbricks.">
 <meta name="theme-color" content="#e8e6e1">
+<script>try{var s=JSON.parse(localStorage.getItem('ark1-settings')||'{}'),c=document.documentElement.classList;s.contrast&&c.add('hc');(s.font==125||s.font==150)&&c.add('fs'+s.font);s.motion&&c.add('rm')}catch(e){}</script>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -177,7 +178,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;bac
   <h3 id="aT">Ein Paket ohne Absender</h3><p class="how" id="aH"></p><div class="note" id="aQ"></div>
 </div></div>
 <div id="tools" class="hide"><button class="btn alt" id="tFlip"></button><button class="btn alt" id="tLens"></button><button class="btn coral" id="tVerd"></button></div>
-<div class="guide off" id="guide" aria-hidden="true"><div class="av" id="gAv"></div><div class="bub"><b>Kommissarin Kobalt</b><span id="gT"></span></div></div>
+<div class="guide off" id="guide" aria-live="polite"><div class="av" id="gAv"></div><div class="bub"><b>Kommissarin Kobalt</b><span id="gT"></span></div></div>
 
 <div class="ov" id="start"><div class="panel" style="width:min(640px,100%)">
   <span class="kick">Spiel 2 von 2</span>
@@ -223,6 +224,7 @@ var m=document.createElement('p');m.setAttribute('role','alert');m.innerHTML='<b
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import * as A from '../shared/a11y.js';
+import EINFACH from '../shared/einfach-faelscherjagd.js';
 // Schriften, die auf Canvas gezeichnet werden, vorher laden
 await Promise.all(['700 72px Rubik','italic 700 40px "Cormorant Garamond"','600 15px Inter','800 20px Archivo'].map(f=>document.fonts.load(f))).catch(()=>{});
 {
@@ -499,7 +501,7 @@ function fxStep(){if(!parts.length)return;fxc.clearRect(0,0,fx.width,fx.height);
   parts.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l-=.006;fxc.save();fxc.globalAlpha=Math.max(0,p.l);fxc.translate(p.x,p.y);fxc.rotate(p.r);fxc.fillStyle=p.c;fxc.fillRect(-p.w/2,-p.h/2,p.w,p.h);fxc.restore();});
   parts=parts.filter(p=>p.l>0&&p.y<fx.height+40);if(!parts.length)fxc.clearRect(0,0,fx.width,fx.height);}
 let guideT=0;
-function say(text,ms=6500){A.announce(text);const g=$('guide');if(!g)return;$('gT').textContent=text;g.classList.remove('off');clearTimeout(guideT);if(ms)guideT=setTimeout(()=>g.classList.add('off'),ms);}
+function say(text,ms=6500){ms*=A.capFactor();const g=$('guide');if(!g)return;$('gT').textContent=text;g.classList.remove('off');clearTimeout(guideT);if(ms)guideT=setTimeout(()=>g.classList.add('off'),ms);}
 function hush(){const g=$('guide');g&&g.classList.add('off');clearTimeout(guideT);}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 function stickerGrid(have,all){return NB.map(n=>{const ok=all||have.has(n.id);return `<div class="st${ok?'':' lock'}"><img alt="" src="${markImg(ok?n.m:{type:'q'})}"><b>${ok?esc(n.t):'???'}</b><span>${ok?esc(n.x):'Noch nicht gefunden.'}</span>${all&&have.has(n.id)?'<em>aus Spiel 1</em>':''}</div>`;}).join('');}
@@ -557,10 +559,10 @@ function layout(now){const a=cam.aspect,th=tanH(),fin=st==='final';let hh;
   if(fin){hh=a>=1?Math.max(2.4,4.0/a):Math.max(2.4,2.45/a);off.set(0,a>=1?-.25:-hh*.08,0);}
   else if(a>=1){hh=2.4;off.set(Math.min(1.7,hh*a*.24),-.05,0);}else{hh=Math.max(2.4,2.05/a);off.set(0,-hh*.12,0);}
   camT.set(0,0,hh/th);lookT.set(0,0,0);root.position.copy(off);if(now){camPos.copy(camT);camLook.copy(lookT);}}
-function loadRound(i){ri=i;const r=ROUNDS[i];st='look';looked=false;build([r]);
+function loadRound(i){A.stopSpeech();ri=i;const r=ROUNDS[i];st='look';looked=false;build([r]);
   $('aN').textContent='Spur '+(i+1);$('aT').textContent=r.t;$('aH').textContent=r.how;$('aQ').textContent=r.q;$('hS').textContent=`Spur ${i+1} von ${ROUNDS.length}`;$('pts').textContent=score;word();
-  setLens(false);layout(false);A.announce(`Spur ${i+1} von ${ROUNDS.length}: ${r.t}. ${r.how} ${r.q}`);descr('front',true);setTimeout(()=>say(r.tip,7000),600);}
-function loadFinal(){st='final';looked=false;tries=0;finalOrder=[0,1,2].sort(()=>Math.random()-.5);build(finalOrder.map(k=>({face:'blue',mark:FINAL[k].mark})));
+  setLens(false);layout(false);A.announce(`Spur ${i+1} von ${ROUNDS.length}: ${A.t(r.t)}. ${A.t(r.how)} ${A.t(r.q)}`);descr('front',true);setTimeout(()=>say(r.tip,7000),600);}
+function loadFinal(){A.stopSpeech();st='final';looked=false;tries=0;finalOrder=[0,1,2].sort(()=>Math.random()-.5);build(finalOrder.map(k=>({face:'blue',mark:FINAL[k].mark})));
   const n=found.filter(x=>x===1).length;
   $('aN').textContent='Finale';$('aT').textContent='Das Versteck';$('aH').textContent=n>=3?`Deine Spuren ergeben „${WORD}“: die alte Mühle an der Elbe! Dort stehen drei Vasen. Nur eine ist die Kobaltkönigin.`:'Mit Mühe finden wir das Versteck: eine alte Mühle an der Elbe! Dort stehen drei Vasen. Nur eine ist die Kobaltkönigin.';
   $('aQ').textContent='„Die echte kriegt ihr nie! – Die Diebe“';$('hS').textContent='Finale';word();setLens(false);layout(false);
@@ -604,7 +606,7 @@ function end(win,pts){st='end';FINAL.forEach(f=>delete f.gone);const max=ROUNDS.
    <p class="small">Merke: Ein Zeichen allein beweist nichts. Erst wenn alle Details stimmen, ist es das Original.</p>
    <div class="row"><button class="btn coral" id="vAgain">Nochmal ermitteln</button><a class="btn alt" href="../scherbenpuzzle/">Zu Spiel 1</a></div>`;
   $('verd').classList.remove('hide');$('vAgain').onclick=()=>{$('verd').classList.add('hide');begin();};}
-function begin(){score=0;found=[];show('play');loadRound(0);tink(2200,.08);}
+function begin(){A.stopSpeech();score=0;found=[];show('play');loadRound(0);tink(2200,.08);}
 function openBook(){const have=new Set(store.get('ark1-stickers',[]));$('bkG').innerHTML=stickerGrid(have,true);$('book').classList.remove('hide');}
 $('bBook').onclick=openBook;$('bBkClose').onclick=()=>$('book').classList.add('hide');
 $('bWanted').onclick=$('bWanted2').onclick=()=>$('wanted').classList.remove('hide');$('bWClose').onclick=()=>$('wanted').classList.add('hide');
@@ -636,7 +638,10 @@ function frame(){const dt=Math.min(.05,clk.getDelta());runTweens(dt);fxStep();
   requestAnimationFrame(frame);}
 addEventListener('resize',()=>{setSize();layout(false);});
 /* ===== Barrierefreiheit (saasbricks): Tastatur, Screenreader-Beschreibungen ===== */
-A.init({close:{wanted:'bWClose',book:'bBkClose',verd:'vBack'},refocus:['vP'],home:'#tFlip',regions:{'.hud':'Spielleiste','#akte':'Ermittlungsakte','#tools':'Werkzeuge'},hidden:['#labels','#lens','#fx']});
+A.init({close:{wanted:'bWClose',book:'bBkClose',verd:'vBack'},refocus:['vP'],home:'#tFlip',regions:{'.hud':'Spielleiste','#akte':'Ermittlungsakte','#tools':'Werkzeuge','#guide':'Hinweise von Kommissarin Kobalt'},hidden:['#labels','#lens','#fx'],
+  simple:EINFACH,
+  speak:[{sel:'#start .panel',label:'Vorlesen: Spielanleitung'},{sel:'#wanted .panel',label:'Vorlesen: Steckbrief'},{sel:'#akte .panel',label:'Vorlesen: Ermittlungsakte'},
+    {sel:'#vP',label:'Vorlesen'},{sel:'#book .panel',label:'Vorlesen: Detektiv-Handbuch'},{sel:'#guide .bub',label:'Hinweis von Kommissarin Kobalt vorlesen',textSel:'#gT'}]});
 const srDesc=document.createElement('p');srDesc.className='sr-only';srDesc.id='srDesc';$('akte').querySelector('.panel').appendChild(srDesc);
 function markText(m){if(!m||m.type==='none')return 'Keine Marke.';const p=[];
   if(m.type==='swords')p.push('gekreuzte Schwerter');else if(m.type==='L')p.push('zwei gekreuzte L mit drei Punkten darunter');else if(m.type==='ar')p.push('verschlungenes Monogramm AR');
