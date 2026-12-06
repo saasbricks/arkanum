@@ -112,7 +112,7 @@ Werte jeweils *mobil / Desktop*, mit Standard-Einstellungen. **Mit hohem Kontras
 
 | Kriterium | Stand | Anmerkung |
 |---|---|---|
-| 1.1.1 Nicht-Text-Inhalt | ◐ | Canvas mit Rolle und Namen, Marken und Sticker in Text. Die gemalten Motive der Vasen und der Daumenkino-Film sind nur über die Untertitel beschrieben. |
+| 1.1.1 Nicht-Text-Inhalt | ◐ | Canvas mit Rolle und Namen, Marken und Sticker in Text. Die Porträts von Lotte und Kobalt sind dekorativ (`alt=""`), denn der Name steht in der Sprechblase. Die gemalten Motive der Vasen und der Daumenkino-Film sind nur über die Untertitel beschrieben. |
 | 1.2.x Zeitbasierte Medien | – | Keine Audio- oder Videodateien. Die Töne sind reine Rückmeldung. |
 | 1.3.1 Info und Beziehungen | ✔ | Überschriften, Listen, Dialoge, Regionen |
 | 1.3.2 Bedeutungstragende Reihenfolge | ✔ | |

@@ -82,6 +82,15 @@ var m=document.createElement('p');m.setAttribute('role','alert');m.innerHTML='<b
     h = rep(h, "const starsHtml=(n,cls='')=>`<div class=\"stars ${cls}\">", "const starsHtml=(n,cls='')=>`<div class=\"stars ${cls}\" role=\"img\" aria-label=\"${n} von 3 Sternen\">")
     h = rep(h, "fill=\"${on?'#121212':'#d8d4cc'}\"", "fill=\"${on?'#121212':'#8f897d'}\"")
     h = rep(h, '<div class="guide off" id="guide">', '<div class="guide off" id="guide" aria-live="polite">')
+    # Porträts von Lotte und Kobalt (floke.studio, Präsentationsversion 06.12.2026, KI-generiert) statt der SVG-Figuren;
+    # als Dateien in assets/, damit beide Spiele sie aus dem Cache teilen
+    for who, size in [('lotte', 160), ('kobalt', 256)]:
+        h, n = re.subn(who + r":'<svg viewBox=\"0 0 64 64\">.*?</svg>'",
+                       f"{who}:'<img alt=\"\" draggable=\"false\" width=\"{size}\" height=\"{size}\" src=\"../assets/{who}.webp\">'", h, flags=re.S)
+        if n != 1:
+            sys.exit(f'Figur {who}: 1x erwartet, {n}x gefunden')
+    h = rep(h, '.av svg{width:100%;height:100%;display:block}',
+            '.av svg{width:100%;height:100%;display:block}\n.av img{width:100%;height:100%;display:block;border-radius:50%;background:#fff}')
     return h
 
 

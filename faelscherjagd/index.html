@@ -66,6 +66,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;bac
 .guide.off{opacity:0;transform:translate(-50%,-8px)}
 .av{width:52px;height:52px;flex:none;border-radius:50%;background:var(--yel);overflow:hidden}
 .av svg{width:100%;height:100%;display:block}
+.av img{width:100%;height:100%;display:block;border-radius:50%;background:#fff}
 .bub{background:var(--card);border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px rgba(30,25,15,.12);font-size:15px;font-weight:500;line-height:1.4}
 .bub b{display:block;font-size:11.5px;font-weight:600;color:var(--mut);margin-bottom:2px}
 /* Untertitel */
@@ -461,8 +462,8 @@ const ICON={
  star:(on)=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="${on?'#121212':'#8f897d'}" stroke-linejoin="round"/></svg>`
 };
 const AV={
- lotte:'<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#ee8fe6"/><circle cx="32" cy="40" r="16" fill="#f3d3b8"/><path d="M13 33c1-13 11-19 20-19 10 0 17 6 18 15-8-4-22-5-38 4z" fill="#121212"/><circle cx="47" cy="17" r="4" fill="#121212"/><circle cx="26" cy="40" r="2.2" fill="#121212"/><circle cx="38" cy="40" r="2.2" fill="#121212"/><path d="M28 47c2.5 2 5.5 2 8 0" fill="none" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/><rect x="46" y="38" width="4" height="20" rx="2" transform="rotate(35 48 48)" fill="#1b3a8f"/></svg>',
- kobalt:'<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#f2e95a"/><circle cx="30" cy="40" r="15" fill="#e9c3a2"/><rect x="9" y="25" width="42" height="4" rx="2" fill="#121212"/><path d="M16 27c1-9 7-14 14-14s13 5 14 14z" fill="#121212"/><circle cx="24" cy="39" r="2.2" fill="#121212"/><circle cx="35" cy="39" r="2.2" fill="#121212"/><path d="M25 46h9" stroke="#121212" stroke-width="2.4" stroke-linecap="round"/><circle cx="48" cy="47" r="7" fill="#fff" fill-opacity=".75" stroke="#121212" stroke-width="3"/><path d="M53 52l5 5" stroke="#121212" stroke-width="3.4" stroke-linecap="round"/></svg>'
+ lotte:'<img alt="" draggable="false" width="160" height="160" src="../assets/lotte.webp">',
+ kobalt:'<img alt="" draggable="false" width="256" height="256" src="../assets/kobalt.webp">'
 };
 const starsHtml=(n,cls='')=>`<div class="stars ${cls}" role="img" aria-label="${n} von 3 Sternen">${[0,1,2].map(i=>ICON.star(i<n)).join('')}</div>`;
 

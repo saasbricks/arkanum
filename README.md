@@ -35,14 +35,14 @@ shared/a11y.js, a11y.css    gemeinsame Barrierefreiheits-Schicht (Ansagen, Dialo
 shared/einfach-*.js         Wörterbücher Original → Einfache Sprache je Spiel
 vendor/three/               three.js 0.169.0, unverändert aus dem npm-Paket
 fonts/                      selbst gehostete Schriften (woff2) + Lizenzen
-assets/                     Favicon, Vorschaubilder, Logo-Animation floke.studio (assets/brand/)
+assets/                     Favicon, Vorschaubilder, Porträts von Lotte und Kobalt, Logo-Animation floke.studio (assets/brand/)
 docs/ACCESSIBILITY.md       Prüfbericht Barrierefreiheit
 tools/import-flo.py         übernimmt neue Spielversionen von floke.studio in diese Struktur
 tools/einfache-sprache.mjs  erzeugt die Gegenüberstellung Original ↔ Einfache Sprache zur Freigabe
 AGENTS.md                   Arbeitsregeln für dieses Repository
 ```
 
-Alle Grafiken in den Spielen entstehen im Code. Es gibt keine Bilddateien für Motive, Marken oder Figuren.
+Vasen, Motive und Marken in den Spielen entstehen im Code. Einzige Bilddateien sind die Porträts der beiden Spielfiguren Lotte und Kommissarin Kobalt (`assets/lotte.webp`, `assets/kobalt.webp`, zusammen 36 KB). Florian Kempf hat sie **KI-generiert** und für ARKANUM freigegeben.
 
 ## Datenschutz
 
@@ -110,6 +110,10 @@ Der Code von ARKANUM steht unter der [European Union Public Licence 1.2](LICENSE
 ### Logos
 
 Die Logos und Logo-Animationen von floke.studio (`assets/brand/floke-logo.*`) und SaaS Bricks (Landing Page) sind Marken ihrer Inhaber und **nicht** Teil der EUPL-Lizenz. Sie dürfen nicht ohne Erlaubnis weiterverwendet werden.
+
+### Porträts
+
+Die Porträts von Lotte und Kommissarin Kobalt (`assets/lotte.webp`, `assets/kobalt.webp`) sind KI-generiert und von floke.studio für ARKANUM ausgewählt. Die Figuren sind erfunden. Die Bilder sind wie die Logos **nicht** Teil der EUPL-Lizenz.
 
 ### Marken
 
