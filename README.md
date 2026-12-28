@@ -113,7 +113,7 @@ Die Logos und Logo-Animationen von floke.studio (`assets/brand/floke-logo.*`) un
 
 ### Vorschaubild Burg Meißen
 
-`assets/preview-meissen.webp` zeigt den 3D-Rundgang von SaaS Bricks (https://3d.saasbricks.com/meissen/), der von der Landing Page aus verlinkt ist. Er liegt nicht in diesem Repository und wird über Cloudflare ausgeliefert. Geodaten: Landesamt für Geobasisinformation Sachsen (GeoSN), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), Daten geändert; © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), ODbL.
+`assets/preview-meissen.webp` zeigt den 3D-Rundgang von SaaS Bricks (https://3d.saasbricks.com/meissen/), der von der Landing Page aus verlinkt ist. Er liegt nicht in diesem Repository. Geodaten: Landesamt für Geobasisinformation Sachsen (GeoSN), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), Daten geändert; © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), ODbL.
 
 ### Porträts
 
