@@ -111,6 +111,10 @@ Der Code von ARKANUM steht unter der [European Union Public Licence 1.2](LICENSE
 
 Die Logos und Logo-Animationen von floke.studio (`assets/brand/floke-logo.*`) und SaaS Bricks (Landing Page) sind Marken ihrer Inhaber und **nicht** Teil der EUPL-Lizenz. Sie dürfen nicht ohne Erlaubnis weiterverwendet werden.
 
+### Vorschaubild Burg Meißen
+
+`assets/preview-meissen.webp` zeigt den 3D-Rundgang von SaaS Bricks (https://3d.saasbricks.com/meissen/), der von der Landing Page aus verlinkt ist. Er liegt nicht in diesem Repository und wird über Cloudflare ausgeliefert. Geodaten: Landesamt für Geobasisinformation Sachsen (GeoSN), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), Daten geändert; © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), ODbL.
+
 ### Porträts
 
 Die Porträts von Lotte und Kommissarin Kobalt (`assets/lotte.webp`, `assets/kobalt.webp`) sind KI-generiert und von floke.studio für ARKANUM ausgewählt. Die Figuren sind erfunden. Die Bilder sind wie die Logos **nicht** Teil der EUPL-Lizenz.

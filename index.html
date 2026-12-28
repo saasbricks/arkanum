@@ -71,6 +71,8 @@ section>.wrap>h2{font-size:clamp(40px,6vw,64px);line-height:.9;margin:0 0 14px}
 .games{display:grid;grid-template-columns:1fr 1fr;gap:22px}
 .game{overflow:hidden;display:flex;flex-direction:column}
 .game img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:var(--bg2)}
+.game img.wide{aspect-ratio:16/9}
+.game .fine{font-size:13px;color:var(--mut)}
 .game .body{padding:22px 24px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
 .game h3{font-size:36px;line-height:.92}
 .game p{margin:0;color:#2c2a26}
@@ -172,6 +174,7 @@ footer .fine{font-size:13px;color:var(--mut);max-width:90ch;margin:0}
     <nav aria-label="Seitenbereiche">
       <ul>
         <li><a href="#spiele">Spiele</a></li>
+        <li><a href="#burg">Burg in 3D</a></li>
         <li><a href="#worum">Worum es geht</a></li>
         <li><a href="#zeigt">Was es zeigt</a></li>
         <li><a href="#team">Wer dahinter steht</a></li>
@@ -191,6 +194,7 @@ footer .fine{font-size:13px;color:var(--mut);max-width:90ch;margin:0}
       <div class="cta">
         <a class="btn" href="scherbenpuzzle/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Spiel 1: Scherben-Puzzle</a>
         <a class="btn ink" href="faelscherjagd/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>Spiel 2: Fälscher-Jagd</a>
+        <a class="btn alt" href="#burg">Burg Meißen in 3D</a>
       </div>
     </div>
     <div class="art" aria-hidden="true">
@@ -227,6 +231,23 @@ footer .fine{font-size:13px;color:var(--mut);max-width:90ch;margin:0}
           </div>
         </article>
       </div>
+    </div>
+  </section>
+
+  <section id="burg" aria-labelledby="h-burg">
+    <div class="wrap">
+      <h2 id="h-burg">Lauf durch die Burg Meißen</h2>
+      <p class="intro">Hier begann die Geschichte des Meißner Porzellans: Auf der Albrechtsburg saß die erste Manufaktur. Geh über die Schlossbrücke und den Domplatz in den Dom, den Kreuzgang und die Albrechtsburg. Direkt im Browser, frei oder mit Führung.</p>
+      <article class="card game">
+        <img class="wide" src="assets/preview-meissen.webp" width="1600" height="900" loading="lazy" alt="3D-Rundgang: Albrechtsburg mit Treppenturm am gepflasterten Domplatz.">
+        <div class="body">
+          <h3>3D-Rundgang</h3>
+          <div class="meta"><span class="chip">Frei laufen</span><span class="chip">Kurzführung: 90 Sekunden</span><span class="chip">Ganze Führung: 7 Minuten</span></div>
+          <p>Eine eigene Arbeitsprobe von SaaS Bricks, kein Auftrag der Eigentümer. Gelände und Gebäudeformen stammen aus amtlichen Geodaten, die Fassaden sind nach Fotos vereinfacht.</p>
+          <p class="fine">Der Rundgang öffnet sich auf 3d.saasbricks.com. Anders als diese Seite wird er über Cloudflare (USA) ausgeliefert: <a href="https://3d.saasbricks.com/datenschutz.html">Datenschutz des Rundgangs</a>. Geodaten: GeoSN, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, Daten geändert; © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, ODbL.</p>
+          <a class="btn" href="https://3d.saasbricks.com/meissen/">Burg betreten</a>
+        </div>
+      </article>
     </div>
   </section>
 
